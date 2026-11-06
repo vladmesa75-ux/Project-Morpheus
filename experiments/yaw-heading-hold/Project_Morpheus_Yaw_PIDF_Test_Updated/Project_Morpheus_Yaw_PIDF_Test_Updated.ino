@@ -102,7 +102,7 @@ float f0 = 0.0f;
 
 // Limits are expressed in motor command units, where 255 is full PWM.
 float integralLimit = 100.0f;
-int16_t outputLimit = 100;
+int16_t outputLimit = 255;
 
 // Direction switches. Use only +1 or -1.
 int8_t motorDirection = 1;
@@ -131,11 +131,12 @@ float rotorRpm = 0.0f;
 float previousRotorAngleDeg = 0.0f;
 bool rotorSpeedInitialized = false;
 
+//PIDF 20 0 5 0 -60
 float yawErrorDeg = 0.0f;
-float proportionalTerm = 0.0f;
+float proportionalTerm = 20.0f;
 float integralTerm = 0.0f;
-float derivativeTerm = 0.0f;
-float feedForwardTerm = 0.0f;
+float derivativeTerm = 5.0f;
+float feedForwardTerm = -60.0f;
 float controllerOutput = 0.0f;
 int16_t motorCommand = 0;
 
