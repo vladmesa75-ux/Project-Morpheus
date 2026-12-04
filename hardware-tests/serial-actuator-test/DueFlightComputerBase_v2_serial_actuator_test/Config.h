@@ -221,9 +221,10 @@ const int16_t FLAP_SETTING_HIGH_BYTE = 50;
 const int8_t FLAPERON_LEFT_ROLL_SIGN  = 1;
 const int8_t FLAPERON_RIGHT_ROLL_SIGN = -1;
 
-// Reverses the final left/right flaperon command if needed.
-const int8_t FLAPERON_LEFT_DIRECTION  = 1;
-const int8_t FLAPERON_RIGHT_DIRECTION = -1;
+// Nano calibration is in helicopter orientation. Only the left wing flips
+// in airplane mode. D4 = physical left (byte 0), D6 = right (byte 1).
+const int8_t FLAPERON_LEFT_DIRECTION  = -1;
+const int8_t FLAPERON_RIGHT_DIRECTION = +1;
 
 // ------------------------------------------------------------
 // Differential thrust
