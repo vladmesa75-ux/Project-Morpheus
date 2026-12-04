@@ -100,12 +100,10 @@ const int8_t COLLECTIVE_INPUT_DIRECTION = 1;
 
 // Helicopter-mode collective directions.
 //
-// Airplane mode uses opposite final signs because the two servos are mirrored.
-// In helicopter mode the LEFT wing is physically flipped 180 degrees,
-// so the left flaperon gets one additional reversal.
-// For collective pitch this makes both LoRa flap commands use the same sign.
-const int8_t LEFT_FLAPERON_DIRECTION  = -1;
-const int8_t RIGHT_FLAPERON_DIRECTION = -1;
+// The Nano table is calibrated in helicopter orientation: positive = downwards.
+// Left = D4 / byte 0; right = D6 / byte 1. Only airplane mode reverses left.
+const int8_t LEFT_FLAPERON_DIRECTION  = +1;
+const int8_t RIGHT_FLAPERON_DIRECTION = +1;
 
 // Wing unlock servo, same value used in the previous rotor tests.
 // Wide servo pulse limits for this standalone test.
