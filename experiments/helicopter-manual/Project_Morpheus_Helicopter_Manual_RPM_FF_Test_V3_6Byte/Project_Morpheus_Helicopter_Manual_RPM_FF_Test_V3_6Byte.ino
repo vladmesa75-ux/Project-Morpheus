@@ -44,7 +44,7 @@
        - special byte 4 is sent as 255 (receiver-failsafe marker)
   4. RPM measurement NEVER controls throttle. It is measurement only.
   5. There is no PID, feedforward, autonomous throttle, or extra arming gate.
-  6. LoRa packets are repeated at 50 Hz.
+  6. LoRa packets are repeated at up to 100 Hz.
   7. The existing Nano code also has its own lost-LoRa-packet ESC failsafe.
 
   Serial Monitor
@@ -162,7 +162,7 @@ const long LORA_BANDWIDTH_HZ = 500000L;
 const uint8_t LORA_CODING_RATE_DENOMINATOR = 5;
 
 const uint8_t LORA_PACKET_BYTES = 6;
-const uint32_t LORA_SEND_PERIOD_US = 20000; // 50 Hz
+const uint32_t LORA_SEND_PERIOD_US = 10000UL; // 100 Hz target
 const uint32_t LORA_TX_TIMEOUT_US  = 250000;
 
 // ============================================================
@@ -385,7 +385,7 @@ void loop() {
   // Keep the radio state machine healthy.
   serviceLoRaTxTimeout();
 
-  // Re-send the current commands at 50 Hz.
+  // Re-send the current commands at up to 100 Hz.
   // This includes repeated zero-power packets whenever the RC failsafe is active.
   nowUs = micros();
 
