@@ -107,7 +107,7 @@ constexpr uint32_t imuBusHz = 400000, encoderBusHz = 400000;
 constexpr uint8_t radioCs = 10, radioReset = 9, radioDio = 2, radioSf = 7, radioCr = 5;
 constexpr long radioHz = 433000000L, radioBandwidthHz = 500000L;
 constexpr int radioDbm = 17;
-constexpr uint32_t txSpacingUs = 0, txTimeoutUs = 250000; // 0: as soon as free
+constexpr uint32_t txSpacingUs = 10000, txTimeoutUs = 250000; // 100 Hz target; 0: as soon as free
 
 constexpr bool usbEnabled = true, openLogEnabled = true;
 constexpr unsigned long usbBaud = 115200, openLogBaud = 115200;
