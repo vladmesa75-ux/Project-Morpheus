@@ -31,8 +31,8 @@
 #include "TypesAndGlobals.h"
 #include "FunctionPrototypes.h"
 
-// Send the current Nano commands over LoRa at 50 Hz.
-const uint32_t SERIAL_TEST_LORA_INTERVAL_US = 20000;
+// Send the current Nano commands over LoRa at up to 100 Hz.
+const uint32_t SERIAL_TEST_LORA_INTERVAL_US = 10000UL;
 
 // Serial input line buffer.
 const uint8_t SERIAL_LINE_MAX = 80;
