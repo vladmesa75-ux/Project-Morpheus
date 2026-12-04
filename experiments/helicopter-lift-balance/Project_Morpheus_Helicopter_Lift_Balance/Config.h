@@ -19,11 +19,10 @@ const uint16_t RC_PITCH_MAX_US = 2000;
 const int8_t COLLECTIVE_INPUT_DIRECTION = 1;
 const int16_t COLLECTIVE_DEADBAND_BYTE = 1;
 
-// As in the existing helicopter V3 sketch: the left wing is physically
-// flipped 180 degrees, so BOTH signed flaperon commands use direction -1.
-// Changing these signs requires checking actual deflection on the hardware.
-const int8_t LEFT_HELI_FLAPERON_DIRECTION = -1;
-const int8_t RIGHT_HELI_FLAPERON_DIRECTION = -1;
+// Nano calibration is in helicopter orientation: positive = downwards.
+// Byte 0 = physical left D4; byte 1 = physical right D6.
+const int8_t LEFT_HELI_FLAPERON_DIRECTION = +1;
+const int8_t RIGHT_HELI_FLAPERON_DIRECTION = +1;
 
 // CH3 has reversed throttle (1000 us = full, 2000 us = stopped).
 // Set RC_THROTTLE_OFF_US to the actual RC value observed at throttle-off.
