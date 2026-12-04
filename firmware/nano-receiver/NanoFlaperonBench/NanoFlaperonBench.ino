@@ -13,7 +13,7 @@ void applyLine() {
   char *side = strtok(line, " \t");
   char *value = strtok(NULL, " \t");
   if (!side || !value || strtok(NULL, " \t")) {
-    Serial.println(F("Use L 1430 or R 1470"));
+    Serial.println(F("Use L 1470 or R 1430"));
     return;
   }
   char *end;
@@ -54,7 +54,7 @@ void setup() {
   outputs::service();
   radioOk = beginRadio();
   if (!radioOk) Serial.println(F("LoRa unavailable; manual calibration active"));
-  Serial.println(F("Use L 1430 or R 1470, then Enter"));
+  Serial.println(F("Use L 1470 or R 1430, then Enter"));
   periodStart = millis();
 }
 
@@ -71,9 +71,9 @@ void loop() {
   if (elapsed >= 1000) {
     Serial.print(F("RX "));
     Serial.print(1000.0f * packets / elapsed, 1);
-    Serial.print(F(" Hz | D4 "));
+    Serial.print(F(" Hz | L D4 "));
     Serial.print(outputs::leftUs);
-    Serial.print(F(" us | D6 "));
+    Serial.print(F(" us | R D6 "));
     Serial.print(outputs::rightUs);
     Serial.println(F(" us"));
     packets = 0;
