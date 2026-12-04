@@ -4,14 +4,16 @@ Both supplied sketches use a **6-byte** compact command frame. Byte offsets belo
 
 | Byte | Type | Meaning |
 | --- | --- | --- |
-| 0 | int8 encoded as raw byte | Left flaperon command, -127 through +127 |
-| 1 | int8 encoded as raw byte | Right flaperon command, -127 through +127 |
+| 0 | int8 encoded as raw byte | Physical left wing, Nano D4, signed -127 through +127 |
+| 1 | int8 encoded as raw byte | Physical right wing, Nano D6, signed -127 through +127 |
 | 2 | uint8 | Left motor / Nano ESC D8 throttle |
 | 3 | uint8 | Right motor / Nano ESC D7 throttle |
 | 4 | uint8 | Special byte: CH5 switch position normally, 255 for RC failsafe/status |
 | 5 | uint8 | XOR checksum of bytes 0–4 |
 
 The receiver rejects any packet of the wrong length or checksum. It generates zero commands locally for Nano servo outputs D3 and D5. The receiver code itself does not interpret byte 4 to command additional outputs.
+
+The signed flap commands are in the helicopter calibration convention (positive = downwards), with -127 = -20°, 0 = neutral, +127 = +20°. The Due applies signs +1/+1 in helicopter mode and -1/+1 in airplane mode, where only the left wing is flipped. Wing identity and byte order never change. The Nano performs independent piecewise interpolation using the measured rows in `firmware/nano-receiver/NanoFlaperonReceiver/Calibration.h`.
 
 ## Radio settings
 
