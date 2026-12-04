@@ -25,6 +25,7 @@ void setup() {
 void loop() {
   uint8_t packet[6];
   if (ready && receivePacket(packet)) {
+    // Byte 0 always drives physical left wing D4; byte 1 always drives right D6.
     outputs::setFlaps(interpolate((int8_t)packet[0], leftPulseUs),
                       interpolate((int8_t)packet[1], rightPulseUs));
     outputs::service();
