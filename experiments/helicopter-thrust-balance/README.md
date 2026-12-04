@@ -18,7 +18,7 @@ This standalone calibration sketch sends **two independently adjustable motor co
 | Nano D7, right ESC | Motor byte 3, 0–255, with trim applied by the Due |
 | CH3 receiver on Due D44 | 2000 µs = stop; 1000 µs = maximum (same direction as airplane mode) |
 
-The Due transmits at up to 50 Hz using the same radio frequency, packet layout, XOR checksum, LoRa CRC, and ESC wiring as the airplane-mode firmware. The Nano still converts its two unsigned motor bytes to ESC pulse widths. The unused DC axle motor (Due D4/D5) is not commanded by this experiment.
+The Due transmits at up to 100 Hz using the same radio frequency, packet layout, XOR checksum, LoRa CRC, and ESC wiring as the airplane-mode firmware. The Nano still converts its two unsigned motor bytes to ESC pulse widths. The unused DC axle motor (Due D4/D5) is not commanded by this experiment.
 
 ## Calibration procedure
 
