@@ -10,13 +10,14 @@
 // Timer1 free-runs at 2 ticks/us. Compare A ends the two flaperon pulses.
 // Compare B sends the spare servos and ESCs in a separate 20 ms frame.
 namespace outputs {
+// Physical wing identity is fixed, including after the wing flips.
 const uint8_t leftMask = _BV(PD4), rightMask = _BV(PD6);
 volatile uint8_t firstMask, lastMask;
 volatile uint16_t lastEdge;
 volatile bool busy;
 volatile uint16_t escUs[2] = {1000, 1000};
 uint32_t lastStartUs;
-uint16_t leftUs = 1430, rightUs = 1470;
+uint16_t leftUs = 1470, rightUs = 1430; // measured helicopter neutral, D4/D6
 bool pending;
 
 void begin() {
