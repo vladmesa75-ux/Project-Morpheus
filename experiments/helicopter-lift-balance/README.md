@@ -10,8 +10,8 @@ Open [`Project_Morpheus_Helicopter_Lift_Balance.ino`](Project_Morpheus_Helicopte
 | --- | --- |
 | RC CH3, Due pin 44 | Direct throttle to **both** motors equally, 0–255; 2000 µs OFF, 1000 µs FULL |
 | RC CH2, Due pin 46 | Collective for both flaperons, signed command −127 to +127 |
-| Nano D4, left flaperon | Helicopter V3 direction `-1` (left wing physically flipped 180°) plus half of trim |
-| Nano D6, right flaperon | Helicopter V3 direction `-1` minus half of trim |
+| Nano D4, left flaperon | Helicopter-calibrated direction `+1` plus half of trim |
+| Nano D6, right flaperon | Helicopter-calibrated direction `+1` minus half of trim |
 | Nano D8 and D7 ESCs | **Exactly the same motor byte**; no motor trim |
 | Due pin 45 | Wing **unlocked**, 900 µs |
 | Due pin 39 | Tail **locked**, 1000 µs (only unlock during landing with a different controller) |
