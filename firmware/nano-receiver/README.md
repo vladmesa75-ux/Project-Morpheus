@@ -5,14 +5,16 @@ For the classic 16 MHz ATmega328P Nano and the existing six-byte Due transmitter
 ## Measure the linkage
 
 1. Disconnect propulsion power. Power the servos from their normal supply with a common ground. Upload NanoFlaperonBench and open Serial Monitor at 115200 baud with Newline.
-2. The bench sketch starts D4 (left) at 1430 µs and D6 (right) at 1470 µs. Use commands such as `L 1435` and `R 1465` to adjust one side at a time. Commands accept 500–2500 µs. Approach each angle in small steps within the linkage's free travel.
-3. Establish zero with your angle gauge. Use the Due's intended positive direction for each surface. Measure the pulse width for every angle in the table below, including neutral. Repeat from the opposite direction if you want to check linkage backlash.
+2. The bench sketch starts D4 (left) at 1470 µs and D6 (right) at 1430 µs. Use commands such as `L 1475` and `R 1425` to adjust one side at a time. Commands accept 500–2500 µs. Approach each angle in small steps within the linkage's free travel.
+3. Establish zero with your angle gauge. Use downward deflection in helicopter orientation as positive for both surfaces. Only the Due airplane mixer reverses the left wing. Measure the pulse width for every angle in the table below, including neutral. Repeat from the opposite direction if you want to check linkage backlash.
 4. With the Due transmitting, read the valid packet frequency from the monitor once per second. D4 and D6 continue to hold your manual setpoints. Both ESCs stay at 1000 µs. Without a transmitter the bench keeps pulsing the servos at approximately 50 Hz.
-5. Copy the nine measurements for each side into its row in NanoFlaperonReceiver/Calibration.h, in the listed order. Each row can increase or decrease. With an incomplete or nonmonotonic row the receiver holds the original neutral settings and minimum throttle.
+5. The nine measured values for each side are already recorded in NanoFlaperonReceiver/Calibration.h. Replace them only after a new calibration. Each row can increase or decrease. With an incomplete or nonmonotonic row the receiver holds the original neutral settings and minimum throttle.
 
 | Physical angle (°) | −20 | −15 | −10 | −5 | 0 | +5 | +10 | +15 | +20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Due command | −127 | −95 | −64 | −32 | 0 | 32 | 64 | 95 | 127 |
+| Left D4 (µs) | 1100 | 1170 | 1300 | 1400 | 1470 | 1550 | 1650 | 1750 | 1900 |
+| Right D6 (µs) | 1000 | 1150 | 1250 | 1320 | 1430 | 1550 | 1650 | 1750 | 1850 |
 
 The eight-bit protocol gives about 0.157° per step. The table assigns each 5° mark to its nearest representable signed command. Commands at the marks reproduce the measured widths exactly. Intermediate commands use straight-line interpolation between adjacent measurements, rounded to the nearest microsecond. This is open-loop surface calibration. Actual angle depends on linkage repeatability and load.
 
