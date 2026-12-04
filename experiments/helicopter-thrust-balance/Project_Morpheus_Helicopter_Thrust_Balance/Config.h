@@ -4,7 +4,16 @@
 #include <Arduino.h>
 
 // Standalone Due experiment. These values do not change airplane mode.
-const uint32_t USB_BAUD = 115200;
+// Higher baud rate leaves headroom for eight numeric plot channels at 100 Hz.
+const uint32_t USB_BAUD = 230400;
+const uint32_t PLOT_PERIOD_US = 10000UL;
+const uint8_t IMU_ADDRESS = 0x68;
+const uint8_t ENCODER_ADDRESS = 0x36;
+const uint32_t SENSOR_I2C_HZ = 400000UL;
+const float ENCODER_TURNS_PER_ROTOR_TURN = 1.34375f;
+const uint32_t RPM_WINDOW_US = 100000UL;
+const uint32_t ENCODER_MAX_GAP_US = 35000UL;
+const float MAX_ENCODER_DEG_PER_SEC = 3500.0f;
 
 // RC CH3: current receiver wiring and reversed airplane-mode throttle.
 const uint8_t RC_THROTTLE_PIN = 44;
