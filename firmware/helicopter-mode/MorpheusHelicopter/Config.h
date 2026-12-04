@@ -51,9 +51,9 @@ constexpr int customStartUs = 1500, governorStartToleranceUs = 35;
 constexpr float collectiveLowDeg = 0, collectiveCenterDeg = 5, collectiveHighDeg = 10;
 constexpr float fixedCollectiveDeg = 5;
 constexpr Travel rollCyclic = {0, 5, 5}, pitchCyclic = {0, 5, 5};
-// Last field is the existing helicopter sign. Use +1 if the Nano rows already
-// define positive in the helicopter lift convention. Never reverse at both ends.
-constexpr Surface leftSurface = {-20, 20, 0, 0, 0, -1}, rightSurface = {-20, 20, 0, 0, 0, -1};
+// Nano table is calibrated in helicopter orientation: positive = downwards.
+// Physical left wing = D4 / byte 0; physical right = D6 / byte 1.
+constexpr Surface leftSurface = {-20, 20, 0, 0, 0, +1}, rightSurface = {-20, 20, 0, 0, 0, +1};
 constexpr float phaseOffsetDeg = 0, commandDelayMs = 0;
 constexpr float cyclicEngageRpm = 40, cyclicDropoutRpm = 30;
 
