@@ -24,7 +24,7 @@ The receiver rejects any packet of the wrong length or checksum. It generates ze
 - Due TX power: 17 dBm in this firmware
 - Nano receiver failsafe after 500 ms without a good packet
 
-The Due uses asynchronous TX with a timeout, as documented in its original source. Modifying LoRa settings or packet layout **requires coordinated changes to both sketches**.
+The current six-byte Due transmitters target up to 100 Hz (10,000 µs minimum start-to-start interval) using asynchronous TX with a timeout. The actual valid receive rate must be measured on the bench; 100 Hz is not guaranteed. The legacy 18-byte manual tests remain unchanged and are not compatible with this receiver. High-duty-cycle RF testing requires an appropriate compliant test environment. Modifying LoRa settings or packet layout **requires coordinated changes to both sketches**.
 
 ## Compatibility checks
 
