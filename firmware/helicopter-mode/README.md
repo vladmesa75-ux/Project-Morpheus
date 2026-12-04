@@ -36,7 +36,7 @@ At power-up the fuselage must be still for gyro calibration and the right wingti
 
 At zero phase correction, positive roll adds cyclic to the left wing when the right wing is at aircraft right. Positive pitch adds cyclic to the left wing when the right wing is at the nose. The opposite wing receives the opposite cyclic term. Confirm transmitter polarity, measured surface motion, and the physical rotor response before enabling both axes. The initial zero phase and delay are placeholders. The mixer predicts phase at packet construction using elapsed time since the last encoder sample plus the configured delay.
 
-The two signed LoRa bytes are calibrated flaperon commands. The initial helicopter direction signs are −1/−1 from the earlier lift test. If the measured Nano rows already define positive deflection in the helicopter lift convention, set the corresponding Due signs to +1. Verify this once per wing. For control verification compare the logged requested angle, clamped angle and signed byte with the physical angle gauge.
+The two signed LoRa bytes are calibrated flaperon commands. The measured Nano rows define positive as downward deflection in helicopter orientation, so the helicopter direction signs are +1/+1. Byte 0 is physical left (D4), byte 1 is physical right (D6). Only the airplane mixer reverses the left wing. Verify this once per wing. For control verification compare the logged requested angle, clamped angle and signed byte with the physical angle gauge.
 
 ### Yaw target behavior
 
