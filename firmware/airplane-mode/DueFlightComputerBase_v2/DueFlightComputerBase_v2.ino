@@ -84,6 +84,9 @@ void setup() {
   }
 }
 
+// Minimum LoRa TX start-to-start interval; 100 Hz target for six-byte packets.
+const uint32_t LORA_SEND_PERIOD_US = 10000UL;
+
 void loop() {
   static uint32_t lastPrintMs = 0;
 
@@ -117,7 +120,8 @@ void loop() {
 
   serviceLoRaTxTimeout();
 
-  if (loraOk && !loraTxBusy) {
+  if (loraOk && !loraTxBusy &&
+      (uint32_t)(micros() - lastLoraTxStartUs) >= LORA_SEND_PERIOD_US) {
     buildLoRaPacket(telemetryPacket);
 
     if (sendLoRaPacket(telemetryPacket)) {
