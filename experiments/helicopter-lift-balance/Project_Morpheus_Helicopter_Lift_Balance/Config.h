@@ -57,7 +57,7 @@ const uint8_t LORA_SPREADING_FACTOR = 7;
 const long LORA_BANDWIDTH_HZ = 500000L;
 const uint8_t LORA_CODING_RATE_DENOMINATOR = 5;
 const uint8_t LORA_PACKET_BYTES = 6;
-const uint32_t LORA_SEND_PERIOD_US = 20000UL;
+const uint32_t LORA_SEND_PERIOD_US = 10000UL; // 100 Hz target
 const uint32_t LORA_TX_TIMEOUT_US = 250000UL;
 
 // Difference in transmitted signed (-127..+127) commands, LEFT - RIGHT.
