@@ -2,9 +2,11 @@
 #include <stdint.h>
 
 // Columns in physical degrees: -20, -15, -10, -5, 0, +5, +10, +15, +20.
-// Replace BOTH rows with your bench measurements. Zero means unmeasured.
-const uint16_t leftPulseUs[9]  = {0, 0, 0, 0, 1430, 0, 0, 0, 0};
-const uint16_t rightPulseUs[9] = {0, 0, 0, 0, 1470, 0, 0, 0, 0};
+// Measured 2026-12-04 in helicopter orientation: positive = downwards.
+// Left wing = Nano D4 (packet byte 0); right wing = Nano D6 (packet byte 1).
+// The Due handles the left-wing reversal in airplane mode.
+const uint16_t leftPulseUs[9]  = {1100, 1170, 1300, 1400, 1470, 1550, 1650, 1750, 1900};
+const uint16_t rightPulseUs[9] = {1000, 1150, 1250, 1320, 1430, 1550, 1650, 1750, 1850};
 const int8_t commands[9] = {-127, -95, -64, -32, 0, 32, 64, 95, 127};
 
 inline bool validCalibration(const uint16_t (&row)[9]) {
