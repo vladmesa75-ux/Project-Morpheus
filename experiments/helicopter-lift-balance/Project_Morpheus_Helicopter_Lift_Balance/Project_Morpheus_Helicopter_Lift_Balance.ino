@@ -3,7 +3,7 @@
 
   CH3 -> both wing ESCs equally (0..255; 2000 us OFF / 1000 us FULL).
   CH2 -> helicopter collective, using the existing V3 mapping:
-         LEFT and RIGHT signed flaperon commands both = -collective.
+         LEFT (D4) and RIGHT (D6) signed commands both = +collective.
   Due Serial Monitor -> signed difference between flaperon commands.
 
   The left wing must PHYSICALLY be flipped into helicopter configuration.
