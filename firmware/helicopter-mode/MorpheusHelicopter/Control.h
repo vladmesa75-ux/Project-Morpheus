@@ -55,6 +55,7 @@ struct Tuning {
   float phase = cfg::phaseOffsetDeg, delayMs = cfg::commandDelayMs;
   float yawRateMax = cfg::yawMaxRateDps, yawLead = cfg::yawMaxLeadDeg;
   float yawPwmMax = cfg::axleMaxPwm;
+  float pitchDirection = 1, rollDirection = 1, collectiveDirection = 1;
 };
 struct Governor {
   Pidf pid;
