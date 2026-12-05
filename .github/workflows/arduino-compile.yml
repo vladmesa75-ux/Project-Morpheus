@@ -1,0 +1,26 @@
+name: Arduino compile
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install boards and libraries
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:sam
+          arduino-cli core install arduino:avr
+          arduino-cli lib install "LoRa" "Adafruit MPU6050"
+      - name: Compile helicopter flight, tuning and balance sketches
+        run: |
+          heli=firmware/helicopter-mode/MorpheusHelicopter
+          arduino-cli compile -b arduino:sam:arduino_due_x "$heli"
+          arduino-cli compile -b arduino:sam:arduino_due_x --library "$heli" "$heli/examples/RpmTuning"
+          arduino-cli compile -b arduino:sam:arduino_due_x --library "$heli" "$heli/examples/YawTuning"
+          arduino-cli compile -b arduino:sam:arduino_due_x experiments/helicopter-lift-balance/Project_Morpheus_Helicopter_Lift_Balance
+          arduino-cli compile -b arduino:sam:arduino_due_x experiments/helicopter-thrust-balance/Project_Morpheus_Helicopter_Thrust_Balance
+          arduino-cli compile -b arduino:avr:nano firmware/nano-receiver/NanoFlaperonReceiver
+          arduino-cli compile -b arduino:avr:nano firmware/nano-receiver/NanoFlaperonBench
