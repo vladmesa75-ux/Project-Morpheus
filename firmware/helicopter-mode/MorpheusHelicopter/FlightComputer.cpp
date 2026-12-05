@@ -90,15 +90,20 @@ void service() {
     f.cyclic = false;
   }
   bool fault = !f.gate.active();
-  if (f.gate.active())
+  if (f.gate.active()) {
     stepControllers(now);
-  else
+  } else {
     stopOutputs(f.out, fault);
+    // Allow pitch/collective checks with CH6 off; the motors remain zero.
+    if (settled && f.rc.fresh && f.rotor.healthy(now))
+      f.out.collective = collectiveAngle(f.modes.collective, f.rc, f.tuning);
+  }
   driveAxle(f.out.axle);
   if (radioReady(now)) {
     now = micros();
-    if (f.gate.active())
-      mixCyclic(f.out, f.modes, f.rc, f.rotor, f.cyclic, now, f.tuning);
+    if (settled && f.rc.fresh && f.rotor.healthy(now))
+      mixCyclic(f.out, f.modes, f.rc, f.rotor,
+                f.gate.active() ? f.cyclic : true, now, f.tuning);
     transmit(f.out, fault, now);
   }
   console(f);
