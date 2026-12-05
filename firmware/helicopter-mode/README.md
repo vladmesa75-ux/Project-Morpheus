@@ -95,7 +95,7 @@ at 10 Hz; the USB Serial Plotter also updates at 10 Hz.
 
 ## Build and verification
 
-Install Arduino SAM Boards for Due, plus **LoRa (Sandeep Mistry)** and
+Install Arduino SAM Boards for Due, plus **Servo**, **LoRa (Sandeep Mistry)** and
 **Adafruit MPU6050** (including its dependencies). Use Arduino AVR Boards
 for the separate Nano receiver.
 
