@@ -56,7 +56,6 @@ constexpr Travel rollCyclic = {0, 5, 5}, pitchCyclic = {0, 20, 20};
 // Physical left wing = D4 / byte 0; physical right = D6 / byte 1.
 constexpr Surface leftSurface = {-20, 20, 0, 0, 0, +1}, rightSurface = {-20, 20, 0, 0, 0, +1};
 constexpr float phaseOffsetDeg = 0, commandDelayMs = 0;
-constexpr float cyclicEngageRpm = 40, cyclicDropoutRpm = 30;
 
 // Rotor RPM PIDF. Commands and integral limits are in ESC byte units.
 // F = target RPM * (ffPerRpm + ffPerRpmDegree * abs(collective - center)).
