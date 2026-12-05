@@ -214,6 +214,8 @@ void process(char *cmd, FlightData &f) {
           Serial.println("Direction must be -1 or 1"); return;
         }
         *params[i].number = n;
+        if (!strcmp(key, "PITCH")) t.pitchNegative = n;
+        if (!strcmp(key, "ROLL")) t.rollNegative = n;
       }
       Serial.print(key); Serial.print(':');
       Serial.println(*params[i].number, 4);
