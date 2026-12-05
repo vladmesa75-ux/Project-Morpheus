@@ -13,7 +13,7 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install arduino:sam
           arduino-cli core install arduino:avr
-          arduino-cli lib install "LoRa" "Adafruit MPU6050"
+          arduino-cli lib install "Servo" "LoRa" "Adafruit MPU6050"
       - name: Compile helicopter flight, tuning and balance sketches
         run: |
           heli=firmware/helicopter-mode/MorpheusHelicopter
