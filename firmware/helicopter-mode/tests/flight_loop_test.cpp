@@ -8,7 +8,7 @@ using namespace heli;
 namespace {
 uint32_t tick = 0;
 Inputs rc;
-bool encoderOk = true, radioOk = true, setGains = false;
+bool encoderOk = true, radioOk = true, setGains = false, changeLive = false;
 int axle = 0;
 Outputs packet;
 FlightData snapshot;
@@ -58,6 +58,12 @@ void console(FlightData &f) {
     f.tuning.heading.kp = 10;
     f.tuning.rate.kp = 1;
   }
+  if (changeLive) {
+    f.tuning.targetRpm = 65;
+    f.tuning.collectiveMid = 7;
+    f.tuning.pitchPositive = 20;
+    f.tuning.pitchDirection = -1;
+  }
 }
 void logTelemetry(const FlightData &f, uint32_t) {
   snapshot = f;
@@ -99,6 +105,13 @@ int main(int argc, char **argv) {
     assert(snapshot.yaw.target <= cfg::yawMaxLeadDeg + 0.001f);
   }
   assert(!snapshot.cyclic);
+  changeLive = true;
+  run(50);
+  changeLive = false;
+  assert(snapshot.tuning.targetRpm == 65);
+  assert(snapshot.tuning.collectiveMid == 7);
+  assert(snapshot.tuning.pitchPositive == 20 && snapshot.tuning.pitchDirection == -1);
+  if (!yawTest) assert(snapshot.governor.target == 65);
   if (yawTest)
     assert(snapshot.out.collective == cfg::fixedCollectiveDeg);
   rc.us[5] = 1000;
