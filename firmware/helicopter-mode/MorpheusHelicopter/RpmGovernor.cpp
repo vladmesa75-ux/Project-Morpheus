@@ -7,11 +7,11 @@ void Governor::start(float rpm) {
 }
 void Governor::step(float rpm, float collective, float dt, const Tuning &t) {
   if (dt <= 0) return;
-  target = cfg::targetRpm;  // Direct setpoint, no RPM or ESC ramp.
+  target = t.targetRpm;  // Live RPM setpoint, no ramp.
   float ff = target * (t.rpmF + t.rpmCollectiveF *
-                      fabsf(collective - cfg::collectiveCenterDeg));
+                      fabsf(collective - t.collectiveMid));
   thrust = pid.update(t.rpm, target - rpm, (rpm - previousRpm) / dt,
-                      ff, dt, 0, cfg::governorEscMax);
+                      ff, dt, 0, t.rpmEscMax);
   previousRpm = rpm;
 }
 } // namespace heli
