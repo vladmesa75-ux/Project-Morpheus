@@ -8,6 +8,12 @@ void Governor::start(float rpm) {
 void Governor::step(float rpm, float collective, float dt, const Tuning &t) {
   if (dt <= 0) return;
   target = t.targetRpm;  // Live RPM setpoint, no ramp.
+  if (target <= 0) {
+    pid = Pidf();
+    thrust = 0;
+    previousRpm = rpm;
+    return;
+  }
   float ff = target * (t.rpmF + t.rpmCollectiveF *
                       fabsf(collective - t.collectiveMid));
   thrust = pid.update(t.rpm, target - rpm, (rpm - previousRpm) / dt,
