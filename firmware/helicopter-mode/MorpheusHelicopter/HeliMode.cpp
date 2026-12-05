@@ -1,5 +1,6 @@
 #include "Control.h"
 #include <stdlib.h>
+
 namespace heli {
 Modes modesFor(Profile profile) {
   if (profile == Profile::RpmTuning)
@@ -9,90 +10,40 @@ Modes modesFor(Profile profile) {
             cfg::flight.yaw == YawMode::Off ? YawMode::Heading : cfg::flight.yaw, false, false};
   return cfg::flight;
 }
-static Fault healthFault(Modes m, Health h, float rpm) {
-  if (!h.rc)
-    return Fault::Receiver;
-  if (!h.radio)
-    return Fault::Radio;
-  if (!h.timing)
-    return Fault::Timing;
-  if (!h.encoder)
-    return Fault::Encoder;
-  if (m.yaw != YawMode::Off && !h.imu)
-    return Fault::Imu;
-  if (fabsf(rpm) > cfg::overspeedRpm)
-    return Fault::Overspeed;
-  if (!h.tuned)
-    return Fault::Untuned;
-  return Fault::None;
-}
-static bool atStartStick(RotorMode mode, int us) {
-  if (mode == RotorMode::Manual)
-    return abs(us - cfg::throttleOffUs) <= cfg::throttleOffToleranceUs;
-  int target = cfg::customStartUs;
-  if (cfg::governorStartStick == StartStick::Low)
-    target = cfg::collective.lowUs;
-  if (cfg::governorStartStick == StartStick::Center)
-    target = cfg::collective.centerUs;
-  return abs(us - target) <= cfg::governorStartToleranceUs;
-}
-void Gate::step(Modes modes, Health h, int switchUs, int stickUs, float rpm, uint32_t nowMs,
-                float windowRpm) {
-  bool definiteOff = cfg::switchHighRuns ? switchUs <= cfg::switchLowUs : switchUs >= cfg::switchHighUs;
-  bool definiteOn = cfg::switchHighRuns ? switchUs >= cfg::switchHighUs : switchUs <= cfg::switchLowUs;
+
+void Gate::step(Modes modes, Health h, int switchUs, int stickUs, float rpm) {
+  const bool off = cfg::switchHighRuns ? switchUs <= cfg::switchLowUs
+                                       : switchUs >= cfg::switchHighUs;
+  const bool on = cfg::switchHighRuns ? switchUs >= cfg::switchHighUs
+                                      : switchUs <= cfg::switchLowUs;
   if (!h.rc) {
-    switchRun = offSeen = false;
-    state = State::Faulted;
-    reason = Fault::Receiver;
+    running = false;
+    offSeen = false;
     return;
   }
-  if (definiteOff) {
-    switchRun = false;
+  if (off) {
+    running = false;
     offSeen = true;
-    state = State::Off;
-    lowSpeed = false;
+    switchOn = false;
     return;
   }
-  bool rising = definiteOn && !switchRun;
-  if (definiteOn)
-    switchRun = true;
-  if (!active()) {
-    if (!rising || !offSeen || modes.rotor == RotorMode::Off)
-      return;
-    offSeen = false;
-    reason = healthFault(modes, h, fmaxf(fabsf(rpm), fabsf(windowRpm)));
-    if (reason == Fault::None && !h.settled)
-      reason = Fault::Settling;
-    if (reason == Fault::None && !atStartStick(modes.rotor, stickUs))
-      reason = Fault::StartStick;
-    if (reason != Fault::None) {
-      state = State::Faulted;
-      return;
-    }
-    startMs = nowMs;
-    lowSpeed = false;
-    state = modes.rotor == RotorMode::Governor ? State::Starting : State::Running;
+
+  const bool healthy = h.radio && h.encoder && h.timing &&
+                       (modes.yaw == YawMode::Off || h.imu) &&
+                       fabsf(rpm) <= cfg::overspeedRpm;
+  if (!healthy) {
+    running = false;
+    offSeen = false;  // Require CH6 off after any loss.
   }
-  Fault fault = healthFault(modes, h, fmaxf(fabsf(rpm), fabsf(windowRpm)));
-  if (state == State::Starting && fault == Fault::None) {
-    if (rpm >= cfg::minimumRunRpm)
-      state = State::Running;
-    else if (elapsed(nowMs, startMs, cfg::spoolDeadlineMs))
-      fault = Fault::Runup;
-  }
-  if (state == State::Running && modes.rotor == RotorMode::Governor && rpm < cfg::minimumRunRpm) {
-    if (!lowSpeed) {
-      lowSinceMs = nowMs;
-      lowSpeed = true;
-    }
-    if (elapsed(nowMs, lowSinceMs, cfg::lowRpmTimeoutMs) && fault == Fault::None)
-      fault = Fault::LowRpm;
-  } else
-    lowSpeed = false;
-  if (fault != Fault::None) {
-    reason = fault;
-    state = State::Faulted;
-    offSeen = false;
-  }
+  if (!on || switchOn) return;
+  switchOn = true;
+
+  const int startUs = modes.rotor == RotorMode::Manual ?
+                      cfg::throttleOffUs : cfg::collective.centerUs;
+  const int tolerance = modes.rotor == RotorMode::Manual ?
+                        cfg::throttleOffToleranceUs : cfg::governorStartToleranceUs;
+  running = offSeen && h.settled && healthy && modes.rotor != RotorMode::Off &&
+            abs(stickUs - startUs) <= tolerance;
+  offSeen = false;
 }
 } // namespace heli

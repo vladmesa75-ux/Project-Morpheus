@@ -9,17 +9,6 @@ FlightData f;
 uint32_t lastCycle = 0, lastSensor = 0, lastImuGood = 0, bootMs = 0;
 uint32_t lastGovernor = 0, lastYaw = 0;
 bool imuSeen = false, settled = false;
-bool gainsSet(const Gains &g) {
-  return g.kp != 0 || g.ki != 0 || g.kd != 0;
-}
-bool tuningPresent() {
-  bool rpmReady = f.modes.rotor != RotorMode::Governor || gainsSet(f.tuning.rpm) ||
-                  f.tuning.rpmF != 0 || f.tuning.rpmCollectiveF != 0;
-  const Gains &y = f.modes.yaw == YawMode::Heading ? f.tuning.heading : f.tuning.rate;
-  bool yawReady = f.modes.yaw == YawMode::Off || gainsSet(y) || f.tuning.yawBias != 0 ||
-                  f.tuning.yawRpmF != 0 || f.tuning.yawRateF != 0;
-  return rpmReady && yawReady;
-}
 void sampleSensors(uint32_t now) {
   uint16_t raw;
   if (readEncoder(raw))
@@ -88,19 +77,19 @@ void service() {
   f.linkFresh = radioHealthy(now);
   uint32_t nowMs = millis();
   settled = settled || elapsed(nowMs, bootMs, cfg::mechanismSettleMs);
-  Health health = {
-      f.rc.fresh,      f.linkFresh, f.encoderFresh, f.imuFresh, f.loopUs < cfg::controlGapUs,
-      tuningPresent(), settled};
+  Health health = {f.rc.fresh, f.linkFresh, f.encoderFresh, f.imuFresh,
+                   f.loopUs < cfg::controlGapUs, settled};
   bool wasActive = f.gate.active();
   f.gate.step(f.modes, health, f.rc.us[cfg::rotorSwitchChannel - 1],
-              f.rc.us[cfg::collective.channel - 1], f.rotor.rpm, nowMs, f.rotor.windowRpm);
+              f.rc.us[cfg::collective.channel - 1],
+              fmaxf(fabsf(f.rotor.rpm), fabsf(f.rotor.windowRpm)));
   if (wasActive != f.gate.active()) {
     f.governor.start(f.rotor.rpm);
     f.yaw.start(f.attitude.yaw, f.attitude.gz);
     lastGovernor = lastYaw = now;
     f.cyclic = false;
   }
-  bool fault = f.gate.state == State::Faulted || f.gate.state == State::WaitOff;
+  bool fault = !f.gate.active();
   if (f.gate.active())
     stepControllers(now);
   else

@@ -76,34 +76,14 @@ struct Outputs {
   uint8_t leftEsc = 0, rightEsc = 0;
   int axle = 0;
 };
-enum class Fault {
-  None,
-  Receiver,
-  Radio,
-  Encoder,
-  Imu,
-  Timing,
-  Overspeed,
-  Runup,
-  LowRpm,
-  StartStick,
-  Untuned,
-  Settling
-};
-enum class State { WaitOff, Off, Starting, Running, Faulted };
+// Only a deliberate CH6 off-to-on action can enable the motors.
 struct Health {
-  bool rc, radio, encoder, imu, timing, tuned, settled;
+  bool rc, radio, encoder, imu, timing, settled;
 };
 struct Gate {
-  State state = State::WaitOff;
-  Fault reason = Fault::None;
-  bool switchRun = false, offSeen = false, lowSpeed = false;
-  uint32_t startMs = 0, lowSinceMs = 0;
-  bool active() const {
-    return state == State::Starting || state == State::Running;
-  }
-  void step(Modes modes, Health h, int switchUs, int stickUs, float rpm, uint32_t nowMs,
-            float windowRpm = 0);
+  bool running = false, offSeen = false, switchOn = false;
+  bool active() const { return running; }
+  void step(Modes modes, Health health, int switchUs, int stickUs, float rpm);
 };
 
 Modes modesFor(Profile profile);
