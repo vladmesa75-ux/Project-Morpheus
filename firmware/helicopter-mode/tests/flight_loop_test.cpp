@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
     assert(axle > 0);
     assert(snapshot.yaw.target <= cfg::yawMaxLeadDeg + 0.001f);
   }
-  assert(!snapshot.cyclic);
+  assert(snapshot.cyclic == (!yawTest && !rpmTest));
   changeLive = true;
   run(50);
   changeLive = false;
