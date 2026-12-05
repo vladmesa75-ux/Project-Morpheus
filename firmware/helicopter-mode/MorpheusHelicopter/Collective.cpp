@@ -11,7 +11,7 @@ float stickValue(const Stick &s, const Inputs &rc) {
 }
 float collectiveAngle(CollectiveMode mode, const Inputs &rc, const Tuning &t) {
   if (mode == CollectiveMode::Fixed) return t.fixedCollective;
-  float stick = stickValue(cfg::collective, rc);
+  float stick = stickValue(cfg::collective, rc) * t.collectiveDirection;
   float span = stick < 0 ? t.collectiveMid - t.collectiveLow
                          : t.collectiveHigh - t.collectiveMid;
   return t.collectiveMid + stick * span;
