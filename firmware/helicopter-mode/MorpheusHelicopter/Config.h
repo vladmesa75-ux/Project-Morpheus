@@ -37,7 +37,8 @@ namespace cfg {
 // The main flight sketch and both tuning sketches compile this same file.
 // Channel numbers below are the labels on the transmitter (1 through 6).
 constexpr Modes flight = {RotorMode::Governor, CollectiveMode::Stick, YawMode::Heading, true, true};
-constexpr Stick roll = {1, 1000, 1500, 2000, 8}, pitch = {2, 1000, 1500, 2000, 8};
+// CH2 pitch direction reversed. Swap 1000/2000 to change direction.
+constexpr Stick roll = {1, 1000, 1500, 2000, 8}, pitch = {2, 2000, 1500, 1000, 8};
 constexpr Stick collective = {3, 2000, 1500, 1000, 8}, yaw = {4, 1000, 1500, 2000, 10};
 constexpr uint8_t rotorSwitchChannel = 6;
 constexpr bool switchHighRuns = true;
@@ -45,10 +46,12 @@ constexpr int switchLowUs = 1600, switchHighUs = 1750;
 constexpr int throttleOffUs = 2000, throttleFullUs = 1000, throttleOffToleranceUs = 15;
 constexpr int governorStartToleranceUs = 35;
 
-// Angles refer to flaperon deflection. Endpoints are initial bench settings.
-constexpr float collectiveLowDeg = 0, collectiveCenterDeg = 5, collectiveHighDeg = 10;
+// Physical pitch is -20..+20 degrees; neutral is +5 degrees DOWN.
+// Positive = down for BOTH calibrated Nano flaperons (left D4, right D6).
+constexpr float collectiveLowDeg = -20, collectiveCenterDeg = 5, collectiveHighDeg = 20;
 constexpr float fixedCollectiveDeg = 5;
-constexpr Travel rollCyclic = {0, 5, 5}, pitchCyclic = {0, 5, 5};
+// Cyclic adds to collective, then each surface is clamped to -20..+20.
+constexpr Travel rollCyclic = {0, 5, 5}, pitchCyclic = {0, 20, 20};
 // Nano table is calibrated in helicopter orientation: positive = downwards.
 // Physical left wing = D4 / byte 0; physical right = D6 / byte 1.
 constexpr Surface leftSurface = {-20, 20, 0, 0, 0, +1}, rightSurface = {-20, 20, 0, 0, 0, +1};
