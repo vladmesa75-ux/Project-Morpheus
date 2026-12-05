@@ -71,7 +71,7 @@ void render(Row &r, const FlightData &f, uint32_t ms, View view, bool csv, bool 
   }
   if (all || view == View::Status || view == View::Rpm) {
     x.val("rpm", f.rotor.rpm);
-    x.val("rpm_set", cfg::targetRpm);
+    x.val("rpm_set", f.tuning.targetRpm);
     x.integer("esc_l", f.out.leftEsc);
     x.integer("esc_r", f.out.rightEsc);
   }
@@ -119,6 +119,7 @@ void emit(Logger &logger, UARTClass &port, const FlightData &f, uint32_t ms,
   logger.lastMs = ms;
   render(logger.row, f, ms, view, csv, false);
 }
+
 void process(char *cmd, FlightData &f) {
   char *op = strtok(cmd, " \t");
   char *key = strtok(nullptr, " \t");
@@ -129,36 +130,97 @@ void process(char *cmd, FlightData &f) {
     for (unsigned i = 0; i < 5; ++i)
       if (!strcmp(key, names[i])) { usbView = View(i); Serial.println("OK"); return; }
   }
-  bool rpm = f.profile == Profile::RpmTuning;
-  Gains &g = rpm ? f.tuning.rpm :
-             (f.modes.yaw == YawMode::Rate ? f.tuning.rate : f.tuning.heading);
+
+  Tuning &t = f.tuning;
+  Gains &yaw = f.modes.yaw == YawMode::Rate ? t.rate : t.heading;
+  Gains &selected = f.profile == Profile::YawTuning ? yaw : t.rpm;
   if (!strcmp(op, "GAINS")) {
-    Serial.print("P:"); Serial.print(g.kp, 4);
-    Serial.print(" I:"); Serial.print(g.ki, 4);
-    Serial.print(" D:"); Serial.print(g.kd, 4);
-    Serial.print(" FR:"); Serial.print(rpm ? f.tuning.rpmF : f.tuning.yawRpmF, 4);
-    Serial.print(" FC:"); Serial.print(f.tuning.rpmCollectiveF, 4);
-    Serial.print(" F0:"); Serial.print(f.tuning.yawBias, 4);
-    Serial.print(" FV:"); Serial.println(f.tuning.yawRateF, 4);
+    Serial.print("P:"); Serial.print(selected.kp, 4);
+    Serial.print(" I:"); Serial.print(selected.ki, 4);
+    Serial.print(" D:"); Serial.print(selected.kd, 4);
+    Serial.print(" FR:"); Serial.print(f.profile == Profile::YawTuning ? t.yawRpmF : t.rpmF, 4);
+    Serial.print(" FC:"); Serial.print(t.rpmCollectiveF, 4);
+    Serial.print(" F0:"); Serial.print(t.yawBias, 4);
+    Serial.print(" FV:"); Serial.println(t.yawRateF, 4);
     return;
   }
-  if (!strcmp(op, "SET") && key && value && f.profile != Profile::Flight &&
-      !f.gate.active()) {
-    char *end = nullptr;
-    float n = strtof(value, &end);
-    if (end != value && !*end && isfinite(n) && fabsf(n) <= 10000) {
-      float *dest = nullptr;
-      if (!strcmp(key, "P") && n >= 0) dest = &g.kp;
-      if (!strcmp(key, "I") && n >= 0) dest = &g.ki;
-      if (!strcmp(key, "D") && n >= 0) dest = &g.kd;
-      if (!strcmp(key, "FR")) dest = rpm ? &f.tuning.rpmF : &f.tuning.yawRpmF;
-      if (!strcmp(key, "FC") && rpm) dest = &f.tuning.rpmCollectiveF;
-      if (!strcmp(key, "F0") && !rpm) dest = &f.tuning.yawBias;
-      if (!strcmp(key, "FV") && !rpm) dest = &f.tuning.yawRateF;
-      if (dest) { *dest = n; Serial.println("OK"); return; }
+  if (!strcmp(op, "HELP") || !strcmp(op, "LIST")) {
+    Serial.println("SET key number, GET key, GAINS, VIEW RPM/YAW/CYCLIC/STATUS");
+    Serial.println("RPM ESC COL_LOW COL_MID COL_HIGH PITCH ROLL PITCH_DIR COL_DIR");
+    Serial.println("L_TRIM R_TRIM PHASE DELAY YAW_RATE YAW_LEAD YAW_MAX");
+    Serial.println("P I D FR FC F0 FV | RPM_P/I/D YAW_P/I/D RATE_P/I/D");
+    return;
+  }
+
+  // Simple table of changeable control parameters. All SET commands work
+  // with CH6 either ON or OFF. Only hardware wiring is fixed at compile time.
+  struct Param { const char *name; float *number; float minValue, maxValue; };
+  Param params[] = {
+    {"RPM", &t.targetRpm, 0, 500}, {"ESC", &t.rpmEscMax, 0, 255},
+    {"MANUAL_ESC", &t.manualEscMax, 0, 255},
+    {"COL_LOW", &t.collectiveLow, -20, 20},
+    {"COL_MID", &t.collectiveMid, -20, 20},
+    {"COL_HIGH", &t.collectiveHigh, -20, 20},
+    {"FIXED_COL", &t.fixedCollective, -20, 20},
+    {"PITCH", &t.pitchPositive, 0, 20},
+    {"PITCH_NEG", &t.pitchNegative, 0, 20},
+    {"ROLL", &t.rollPositive, 0, 20},
+    {"ROLL_NEG", &t.rollNegative, 0, 20},
+    {"PITCH_DIR", &t.pitchDirection, -1, 1},
+    {"ROLL_DIR", &t.rollDirection, -1, 1},
+    {"COL_DIR", &t.collectiveDirection, -1, 1},
+    {"L_TRIM", &t.leftTrim, -20, 20},
+    {"R_TRIM", &t.rightTrim, -20, 20},
+    {"PHASE", &t.phase, -360, 360},
+    {"DELAY", &t.delayMs, -100, 100},
+    {"YAW_RATE", &t.yawRateMax, 0, 360},
+    {"YAW_LEAD", &t.yawLead, 0, 90},
+    {"YAW_MAX", &t.yawPwmMax, 0, 255},
+    // Short P/I/D names tune RPM in flight/RPM test; yaw in the yaw test.
+    {"P", &selected.kp, 0, 10000}, {"I", &selected.ki, 0, 10000},
+    {"D", &selected.kd, 0, 10000},
+    {"FR", f.profile == Profile::YawTuning ? &t.yawRpmF : &t.rpmF, -100, 100},
+    {"FC", &t.rpmCollectiveF, -100, 100},
+    {"F0", &t.yawBias, -255, 255}, {"FV", &t.yawRateF, -100, 100},
+    {"RPM_P", &t.rpm.kp, 0, 10000}, {"RPM_I", &t.rpm.ki, 0, 10000},
+    {"RPM_D", &t.rpm.kd, 0, 10000},
+    {"RPM_FR", &t.rpmF, -100, 100}, {"RPM_FC", &t.rpmCollectiveF, -100, 100},
+    {"RPM_ILIM", &t.rpm.integralLimit, 0, 255},
+    {"RPM_DFILTER", &t.rpm.derivativeFilterSeconds, 0, 10},
+    {"YAW_P", &t.heading.kp, 0, 10000}, {"YAW_I", &t.heading.ki, 0, 10000},
+    {"YAW_D", &t.heading.kd, 0, 10000},
+    {"YAW_FR", &t.yawRpmF, -100, 100},
+    {"YAW_F0", &t.yawBias, -255, 255}, {"YAW_FV", &t.yawRateF, -100, 100},
+    {"YAW_ILIM", &t.heading.integralLimit, 0, 255},
+    {"YAW_DFILTER", &t.heading.derivativeFilterSeconds, 0, 10},
+    {"RATE_P", &t.rate.kp, 0, 10000}, {"RATE_I", &t.rate.ki, 0, 10000},
+    {"RATE_D", &t.rate.kd, 0, 10000},
+    {"RATE_ILIM", &t.rate.integralLimit, 0, 255},
+    {"RATE_DFILTER", &t.rate.derivativeFilterSeconds, 0, 10}
+  };
+
+  if ((!strcmp(op, "GET") && key) || (!strcmp(op, "SET") && key && value)) {
+    for (unsigned i = 0; i < sizeof(params) / sizeof(params[0]); ++i) {
+      if (strcmp(key, params[i].name)) continue;
+      if (!strcmp(op, "SET")) {
+        char *end = nullptr;
+        float n = strtof(value, &end);
+        if (end == value || *end || !isfinite(n) ||
+            n < params[i].minValue || n > params[i].maxValue) {
+          Serial.println("Invalid value"); return;
+        }
+        if ((!strcmp(key, "PITCH_DIR") || !strcmp(key, "ROLL_DIR") ||
+             !strcmp(key, "COL_DIR")) && n != -1 && n != 1) {
+          Serial.println("Direction must be -1 or 1"); return;
+        }
+        *params[i].number = n;
+      }
+      Serial.print(key); Serial.print(':');
+      Serial.println(*params[i].number, 4);
+      return;
     }
   }
-  Serial.println("VIEW STATUS/RPM/YAW/CYCLIC/ALL | GAINS | SET P/I/D/FR/FC/F0/FV value (CH6 off)");
+  Serial.println("Unknown command. Type HELP.");
 }
 } // namespace
 
