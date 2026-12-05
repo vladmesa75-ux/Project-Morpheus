@@ -2,8 +2,8 @@
 namespace heli {
 void mixCyclic(Outputs &o, Modes modes, const Inputs &rc, const Rotor &rotor,
                bool enabled, uint32_t now, const Tuning &t) {
-  float rollStick = enabled && modes.rollCyclic ? stickValue(cfg::roll, rc) : 0;
-  float pitchStick = enabled && modes.pitchCyclic ? stickValue(cfg::pitch, rc) : 0;
+  float rollStick = enabled && modes.rollCyclic ? stickValue(cfg::roll, rc) * t.rollDirection : 0;
+  float pitchStick = enabled && modes.pitchCyclic ? stickValue(cfg::pitch, rc) * t.pitchDirection : 0;
   o.roll = rollStick * (rollStick < 0 ? t.rollNegative : t.rollPositive);
   o.pitch = pitchStick * (pitchStick < 0 ? t.pitchNegative : t.pitchPositive);
   float delay = seconds(now - rotor.lastUs) + t.delayMs * 0.001f;
