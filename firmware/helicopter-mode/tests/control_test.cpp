@@ -39,18 +39,22 @@ static void rotorGeometry() {
 }
 static void angleMixing() {
   Inputs in;
+  Tuning t;
   in.us[cfg::collective.channel - 1] = 1500;
-  near(collectiveAngle(CollectiveMode::Stick, in), 5);
+  near(collectiveAngle(CollectiveMode::Stick, in, t), 5);
   in.us[cfg::collective.channel - 1] = 2000;
-  near(collectiveAngle(CollectiveMode::Stick, in), cfg::collectiveLowDeg);
+  near(collectiveAngle(CollectiveMode::Stick, in, t), cfg::collectiveLowDeg);
   near(manualThrottle(in), 0);
   in.us[cfg::collective.channel - 1] = 1000;
-  near(collectiveAngle(CollectiveMode::Stick, in), cfg::collectiveHighDeg);
+  near(collectiveAngle(CollectiveMode::Stick, in, t), 20);
+  t.collectiveHigh = 15;
+  near(collectiveAngle(CollectiveMode::Stick, in, t), 15);
+  t.collectiveHigh = 20;
   near(manualThrottle(in), 255);
-  near(collectiveAngle(CollectiveMode::Fixed, in), cfg::fixedCollectiveDeg);
+  near(collectiveAngle(CollectiveMode::Fixed, in, t), cfg::fixedCollectiveDeg);
   Outputs o;
   o.collective = 10;
-  setSurfaces(o, 15);
+  setSurfaces(o, 15, t);
   near(o.left.requested, 25);
   near(o.left.angle, 20);
   near(o.right.angle, -5);
@@ -67,7 +71,7 @@ static void angleMixing() {
   const int knots[] = {-127, -95, -64, -32, 0, 32, 64, 95, 127};
   for (int i = 0; i < 9; i++) {
     o.collective = -20 + 5 * i;
-    setSurfaces(o, 0);
+    setSurfaces(o, 0, t);
     assert(o.left.command == cfg::leftSurface.signToNano * knots[i]);
   }
   Rotor r;
@@ -79,19 +83,28 @@ static void angleMixing() {
   in.us[cfg::roll.channel - 1] = cfg::roll.highUs;
   in.us[cfg::pitch.channel - 1] = cfg::pitch.centerUs;
   o.collective = 5;
-  mixCyclic(o, m, in, r, true, 100);
+  mixCyclic(o, m, in, r, true, 100, t);
   near(o.left.requested, 10);
   near(o.right.requested, 0);
   r.phase = 180;
-  mixCyclic(o, m, in, r, true, 100);
+  mixCyclic(o, m, in, r, true, 100, t);
   near(o.left.requested, 0);
   near(o.right.requested, 10);
   in.us[cfg::roll.channel - 1] = cfg::roll.centerUs;
   in.us[cfg::pitch.channel - 1] = cfg::pitch.highUs;
   r.phase = 90;
-  mixCyclic(o, m, in, r, true, 100);
-  near(o.left.requested, 10);
-  mixCyclic(o, m, in, r, false, 100);
+  mixCyclic(o, m, in, r, true, 100, t);
+  near(o.left.requested, 25);  // +5 collective and +20 cyclic.
+  near(o.left.angle, 20);      // Physical calibration still clips at 20.
+  near(o.right.angle, -15);
+  t.pitchDirection = -1;        // Direction can be changed live.
+  mixCyclic(o, m, in, r, true, 100, t);
+  near(o.left.angle, -15);
+  t.pitchDirection = 1;
+  in.us[cfg::pitch.channel - 1] = cfg::pitch.lowUs;
+  mixCyclic(o, m, in, r, true, 100, t);
+  near(o.left.angle, -15);
+  mixCyclic(o, m, in, r, false, 100, t);
   near(o.left.angle, 5);
   near(o.right.angle, 5);
 }
@@ -150,10 +163,16 @@ static void pidAndGovernor() {
   tune.rpmF = 2;
   gov.step(0, 5, 0.1f, tune);
   near(gov.thrust, cfg::governorEscMax);
+  tune.targetRpm = 80;
+  gov.step(0, 5, 0.1f, tune);
+  near(gov.target, 80);
   gov.start(50);
   near(gov.target, 0);
   near(gov.thrust, 0);
   near(gov.pid.i, 0);
+  tune.targetRpm = 0;
+  gov.step(40, 5, 0.1f, tune);
+  near(gov.thrust, 0);
 }
 static void interlocks() {
   const Modes governor = modesFor(Profile::RpmTuning);
