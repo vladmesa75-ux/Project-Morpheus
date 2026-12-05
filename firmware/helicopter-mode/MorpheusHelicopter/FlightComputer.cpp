@@ -36,10 +36,8 @@ void stepControllers(uint32_t now) {
   }
   int axle = int(lroundf(f.yaw.power)) * cfg::axleSign;
   f.out.axle = abs(axle) < cfg::axleDeadband ? 0 : axle;
-  if (f.rotor.rpm >= cfg::cyclicEngageRpm)
-    f.cyclic = true;
-  if (f.rotor.rpm < cfg::cyclicDropoutRpm)
-    f.cyclic = false;
+  // Cyclic is available from the start; no RPM-dependent enable.
+  f.cyclic = f.modes.rollCyclic || f.modes.pitchCyclic;
 }
 } // namespace
 void begin(Profile profile) {
