@@ -44,6 +44,18 @@ struct Tuning {
   Gains rpm = cfg::rpmGains, heading = cfg::headingGains, rate = cfg::rateGains;
   float rpmF = cfg::rpmFfPerRpm, rpmCollectiveF = cfg::rpmFfPerRpmDegree;
   float yawBias = cfg::yawFfBias, yawRpmF = cfg::yawFfPerRpm, yawRateF = cfg::yawFfPerTargetDps;
+  // Live control settings. Config.h supplies the default values.
+  float targetRpm = cfg::targetRpm;
+  float rpmEscMax = cfg::governorEscMax, manualEscMax = cfg::manualEscMax;
+  float collectiveLow = cfg::collectiveLowDeg, collectiveMid = cfg::collectiveCenterDeg;
+  float collectiveHigh = cfg::collectiveHighDeg, fixedCollective = cfg::fixedCollectiveDeg;
+  float rollNegative = cfg::rollCyclic.negativeTravel, rollPositive = cfg::rollCyclic.positiveTravel;
+  float pitchNegative = cfg::pitchCyclic.negativeTravel, pitchPositive = cfg::pitchCyclic.positiveTravel;
+  float leftTrim = cfg::leftSurface.trimDeg, rightTrim = cfg::rightSurface.trimDeg;
+  float phase = cfg::phaseOffsetDeg, delayMs = cfg::commandDelayMs;
+  float yawRateMax = cfg::yawMaxRateDps, yawLead = cfg::yawMaxLeadDeg;
+  float yawPwmMax = cfg::axleMaxPwm;
+  float pitchDirection = 1, rollDirection = 1, collectiveDirection = 1;
 };
 struct Governor {
   Pidf pid;
@@ -88,10 +100,11 @@ struct Gate {
 
 Modes modesFor(Profile profile);
 float stickValue(const Stick &, const Inputs &);
-float collectiveAngle(CollectiveMode, const Inputs &);
+float collectiveAngle(CollectiveMode, const Inputs &, const Tuning &);
 float manualThrottle(const Inputs &);
-void mixCyclic(Outputs &, Modes, const Inputs &, const Rotor &, bool enabled, uint32_t now);
-void setSurfaces(Outputs &, float cyclic);
+void mixCyclic(Outputs &, Modes, const Inputs &, const Rotor &, bool enabled, uint32_t now,
+               const Tuning &);
+void setSurfaces(Outputs &, float cyclic, const Tuning &);
 void stopOutputs(Outputs &, bool fault);
 void setEscs(Outputs &, float thrust, float cap);
 void pack(const Outputs &, bool failsafe, uint8_t (&packet)[6]);

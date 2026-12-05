@@ -13,7 +13,7 @@ void Yaw::step(YawMode mode, float stick, float heading, float gyro, float rpm, 
     start(heading, gyro);
     return;
   }
-  stickRate = cfg::yawMaxRateDps * stick;
+  stickRate = t.yawRateMax * stick;
   referenceRate = stickRate;
   float error = stickRate - gyro;
   float slope = (gyro - previousGyro) / dt;
@@ -25,7 +25,7 @@ void Yaw::step(YawMode mode, float stick, float heading, float gyro, float rpm, 
     // Restrict only motion in the requested direction. A disturbance must
     // never drag a centered-stick target or make reverse stick jump the target.
     float step =
-        limit(desiredStep, fminf(0, -cfg::yawMaxLeadDeg - lead), fmaxf(0, cfg::yawMaxLeadDeg - lead));
+        limit(desiredStep, fminf(0, -t.yawLead - lead), fmaxf(0, t.yawLead - lead));
     target = wrap180(target + step);
     referenceRate = step / dt;
     leadLimited = fabsf(step - desiredStep) > 1e-6f;
@@ -36,7 +36,7 @@ void Yaw::step(YawMode mode, float stick, float heading, float gyro, float rpm, 
   }
   float ff = t.yawBias + t.yawRpmF * rpm + t.yawRateF * referenceRate;
   power = pid.update(position ? t.heading : t.rate, error, slope, ff, dt,
-                     -cfg::axleMaxPwm, cfg::axleMaxPwm);
+                     -t.yawPwmMax, t.yawPwmMax);
   previousGyro = gyro;
 }
 } // namespace heli

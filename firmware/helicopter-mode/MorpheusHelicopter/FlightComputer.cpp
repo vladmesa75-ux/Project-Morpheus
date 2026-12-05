@@ -19,15 +19,15 @@ void sampleSensors(uint32_t now) {
   }
 }
 void stepControllers(uint32_t now) {
-  f.out.collective = collectiveAngle(f.modes.collective, f.rc);
+  f.out.collective = collectiveAngle(f.modes.collective, f.rc, f.tuning);
   if (f.modes.rotor == RotorMode::Governor) {
     if (elapsed(now, lastGovernor, cfg::governorIntervalUs)) {
       f.governor.step(f.rotor.rpm, f.out.collective, seconds(now - lastGovernor), f.tuning);
       lastGovernor = now;
     }
-    setEscs(f.out, f.governor.thrust, cfg::governorEscMax);
+    setEscs(f.out, f.governor.thrust, f.tuning.rpmEscMax);
   } else {
-    setEscs(f.out, manualThrottle(f.rc), cfg::manualEscMax);
+    setEscs(f.out, manualThrottle(f.rc), f.tuning.manualEscMax);
   }
   if (elapsed(now, lastYaw, cfg::yawIntervalUs)) {
     f.yaw.step(f.modes.yaw, stickValue(cfg::yaw, f.rc), f.attitude.yaw, f.attitude.gz, f.rotor.rpm,
@@ -36,10 +36,8 @@ void stepControllers(uint32_t now) {
   }
   int axle = int(lroundf(f.yaw.power)) * cfg::axleSign;
   f.out.axle = abs(axle) < cfg::axleDeadband ? 0 : axle;
-  if (f.rotor.rpm >= cfg::cyclicEngageRpm)
-    f.cyclic = true;
-  if (f.rotor.rpm < cfg::cyclicDropoutRpm)
-    f.cyclic = false;
+  // Cyclic is available from the start; no RPM-dependent enable.
+  f.cyclic = f.modes.rollCyclic || f.modes.pitchCyclic;
 }
 } // namespace
 void begin(Profile profile) {
@@ -90,15 +88,20 @@ void service() {
     f.cyclic = false;
   }
   bool fault = !f.gate.active();
-  if (f.gate.active())
+  if (f.gate.active()) {
     stepControllers(now);
-  else
+  } else {
     stopOutputs(f.out, fault);
+    // Allow pitch/collective checks with CH6 off; the motors remain zero.
+    if (settled && f.rc.fresh && f.rotor.healthy(now))
+      f.out.collective = collectiveAngle(f.modes.collective, f.rc, f.tuning);
+  }
   driveAxle(f.out.axle);
   if (radioReady(now)) {
     now = micros();
-    if (f.gate.active())
-      mixCyclic(f.out, f.modes, f.rc, f.rotor, f.cyclic, now);
+    if (settled && f.rc.fresh && f.rotor.healthy(now))
+      mixCyclic(f.out, f.modes, f.rc, f.rotor,
+                f.gate.active() ? f.cyclic : true, now, f.tuning);
     transmit(f.out, fault, now);
   }
   console(f);

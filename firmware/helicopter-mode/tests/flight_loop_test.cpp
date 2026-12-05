@@ -8,7 +8,7 @@ using namespace heli;
 namespace {
 uint32_t tick = 0;
 Inputs rc;
-bool encoderOk = true, radioOk = true, setGains = false;
+bool encoderOk = true, radioOk = true, setGains = false, changeLive = false;
 int axle = 0;
 Outputs packet;
 FlightData snapshot;
@@ -58,6 +58,12 @@ void console(FlightData &f) {
     f.tuning.heading.kp = 10;
     f.tuning.rate.kp = 1;
   }
+  if (changeLive) {
+    f.tuning.targetRpm = 65;
+    f.tuning.collectiveMid = 7;
+    f.tuning.pitchPositive = 20;
+    f.tuning.pitchDirection = -1;
+  }
 }
 void logTelemetry(const FlightData &f, uint32_t) {
   snapshot = f;
@@ -81,6 +87,7 @@ int main(int argc, char **argv) {
   begin(profile);
   run(3300);
   assert(!snapshot.gate.active() && !packet.leftEsc && axle == 0);
+  assert(packet.left.angle == 5 && packet.right.angle == 5);  // CH6 off: +5° neutral.
   setGains = true;
   rc.us[5] = 1000;
   run(50);
@@ -98,7 +105,14 @@ int main(int argc, char **argv) {
     assert(axle > 0);
     assert(snapshot.yaw.target <= cfg::yawMaxLeadDeg + 0.001f);
   }
-  assert(!snapshot.cyclic);
+  assert(snapshot.cyclic == (!yawTest && !rpmTest));
+  changeLive = true;
+  run(50);
+  changeLive = false;
+  assert(snapshot.tuning.targetRpm == 65);
+  assert(snapshot.tuning.collectiveMid == 7);
+  assert(snapshot.tuning.pitchPositive == 20 && snapshot.tuning.pitchDirection == -1);
+  if (!yawTest) assert(snapshot.governor.target == 65);
   if (yawTest)
     assert(snapshot.out.collective == cfg::fixedCollectiveDeg);
   rc.us[5] = 1000;

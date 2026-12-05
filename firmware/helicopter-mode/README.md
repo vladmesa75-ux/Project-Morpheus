@@ -1,21 +1,22 @@
 # Helicopter firmware
 
 Open **MorpheusHelicopter/MorpheusHelicopter.ino** in Arduino IDE on the Arduino Due.
-All user-adjustable settings are in **MorpheusHelicopter/Config.h**. The CPP
-files separate the hardware, rotor measurement, PIDF, mixing and flight loop.
+Default values are in **MorpheusHelicopter/Config.h**. Most flight-control
+settings can also be changed live through Serial Monitor without uploading again.
+The CPP files separate hardware, rotor measurement, PIDF, mixing and the flight loop.
 
 ## Controls
 
 | Input | Function |
 | --- | --- |
 | CH1 | Manual roll cyclic |
-| CH2 | Manual pitch cyclic |
-| CH3 | Collective (governed flight) or direct thrust (yaw test) |
+| CH2 | Manual pitch cyclic (reversed compared with previous build; full 20° travel) |
+| CH3 | Collective (−20° to +20°, center +5° down); direct thrust in yaw test |
 | CH4 | Yaw target rate, limited to a configurable lead ahead of actual heading |
 | CH5 | Spare |
 | CH6 | Motor run switch: OFF first, then ON to arm |
 
-In flight mode the rotor uses one fixed **targetRpm** with a PIDF and optional
+In flight mode the rotor uses one adjustable **targetRpm** with a PIDF and optional
 feedforward. There is **no target RPM ramp** and **no ESC output ramp**.
 The yaw PIDF drives the axle motor directly within its configured PWM limit.
 Roll and pitch cyclic are manual; they have **no IMU self-leveling**.
@@ -33,6 +34,8 @@ verified by flight tests.
 - Switch CH6 ON deliberately. The motors cannot arm just because the radio
   receiver powers up with CH6 high.
 - CH6 OFF immediately commands zero axle drive and zero wing-motor commands.
+  After the initial settling time, collective and cyclic still move the flaperons
+  with CH6 OFF so you can check direction without spinning the motors.
   RC loss, missing LoRa transmission, encoder loss, a yaw-IMU loss, an
   excessive loop gap or rotor overspeed also stop the run. After an interruption,
   return CH6 OFF before trying again.
@@ -77,21 +80,38 @@ symlink that folder in the Arduino sketchbook libraries directory, or use the
 `--library` option in Arduino CLI. The older manual RPM/yaw experiments are
 retained as historical comparisons and are **not** the current flight firmware.
 
-## Serial monitor
+## Live tuning from Serial Monitor
 
-Use **115200 baud** with newline. Available commands:
+Use **115200 baud**, line ending **Newline**. A `SET` command works both with
+CH6 ON and with CH6 OFF. `GET` reads one setting. `HELP` lists the main names.
+Changes take effect immediately but are **not saved after reboot**; copy good
+settings into Config.h.
 
-- `VIEW STATUS`, `VIEW RPM`, `VIEW YAW`, `VIEW CYCLIC`, `VIEW ALL`:
-  choose a few labeled Serial Plotter values.
-- `GAINS`: show the live PIDF settings.
-- `SET P 1.0`, `SET I 0.1`, `SET D 0.0`: tune the active controller.
-- `SET FR 0.5`, `SET FC 0.0`: RPM tuning feedforward, respectively
-  motor units per RPM and extra units per RPM per degree of collective.
-- `SET F0 0`, `SET FR 0`, `SET FV 0`: yaw tuning feedforward.
+| Command example | Effect |
+| --- | --- |
+| `SET RPM 65` | Set rotor target to 65 RPM; `SET RPM 0` stops governor output |
+| `SET ESC 40` | Set governed ESC limit on the 0–255 command scale |
+| `SET P 0.1`, `SET I 0.02`, `SET D 0` | Tune RPM PIDF in flight/RPM test, or yaw PIDF in yaw test |
+| `SET FR 0.4`, `SET FC 0` | RPM feedforward settings (yaw test uses FR for yaw feedforward) |
+| `SET RPM_P 0.1`, `SET YAW_P 1.0` | Explicitly tune either controller in any sketch |
+| `SET COL_LOW -20`, `SET COL_MID 5`, `SET COL_HIGH 20` | Set collective endpoints and center |
+| `SET PITCH 20`, `SET ROLL 5` | Set symmetric cyclic travel (degrees) |
+| `SET PITCH_DIR -1`, `SET COL_DIR -1` | Reverse pitch or collective without reuploading |
+| `SET L_TRIM 1`, `SET R_TRIM 0` | Physical left/right flaperon trim in degrees |
+| `SET PHASE 90`, `SET DELAY 15` | Cyclic phase (degrees) and actuator lag (ms) |
+| `SET YAW_RATE 30`, `SET YAW_LEAD 3` | Yaw target limits |
+| `GET RPM`, `GAINS`, `VIEW CYCLIC` | Read a value, show gains, select plotted signals |
 
-SET works **only in a tuning sketch with motors OFF**. Values are temporary
-until transferred into Config.h. Serial2/OpenLog receives a fixed concise CSV
-at 10 Hz; the USB Serial Plotter also updates at 10 Hz.
+`SET PITCH` sets both positive and negative travel together.
+Use `SET PITCH_NEG` for asymmetric travel. Positive flaperon angle means
+**down**, and the physical Nano calibration limits all final outputs to
+**−20° to +20°**. At a +5° neutral pitch, adding 20° cyclic may saturate the
+positive side at +20°; this is intentional independent surface clipping.
+
+The **Nano firmware and six-byte radio protocol are unchanged**.
+The Due still requires a deliberate CH6 off/on for motor arming and stops on
+loss of essential control signals. There are no extra operator-facing fault
+states or error-recovery sequences.
 
 ## Build and verification
 

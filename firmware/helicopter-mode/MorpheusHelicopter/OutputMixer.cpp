@@ -8,9 +8,9 @@ static Wing surface(float demand, const Surface &s) {
   w.command = int8_t(lroundf(s.signToNano * w.angle * (127.0f / 20.0f)));
   return w;
 }
-void setSurfaces(Outputs &o, float cyclic) {
-  o.left = surface(o.collective + cyclic + cfg::leftSurface.trimDeg, cfg::leftSurface);
-  o.right = surface(o.collective - cyclic + cfg::rightSurface.trimDeg, cfg::rightSurface);
+void setSurfaces(Outputs &o, float cyclic, const Tuning &t) {
+  o.left = surface(o.collective + cyclic + t.leftTrim, cfg::leftSurface);
+  o.right = surface(o.collective - cyclic + t.rightTrim, cfg::rightSurface);
 }
 void stopOutputs(Outputs &o, bool fault) {
   o = Outputs();
