@@ -19,15 +19,15 @@ void sampleSensors(uint32_t now) {
   }
 }
 void stepControllers(uint32_t now) {
-  f.out.collective = collectiveAngle(f.modes.collective, f.rc);
+  f.out.collective = collectiveAngle(f.modes.collective, f.rc, f.tuning);
   if (f.modes.rotor == RotorMode::Governor) {
     if (elapsed(now, lastGovernor, cfg::governorIntervalUs)) {
       f.governor.step(f.rotor.rpm, f.out.collective, seconds(now - lastGovernor), f.tuning);
       lastGovernor = now;
     }
-    setEscs(f.out, f.governor.thrust, cfg::governorEscMax);
+    setEscs(f.out, f.governor.thrust, f.tuning.rpmEscMax);
   } else {
-    setEscs(f.out, manualThrottle(f.rc), cfg::manualEscMax);
+    setEscs(f.out, manualThrottle(f.rc), f.tuning.manualEscMax);
   }
   if (elapsed(now, lastYaw, cfg::yawIntervalUs)) {
     f.yaw.step(f.modes.yaw, stickValue(cfg::yaw, f.rc), f.attitude.yaw, f.attitude.gz, f.rotor.rpm,
@@ -98,7 +98,7 @@ void service() {
   if (radioReady(now)) {
     now = micros();
     if (f.gate.active())
-      mixCyclic(f.out, f.modes, f.rc, f.rotor, f.cyclic, now);
+      mixCyclic(f.out, f.modes, f.rc, f.rotor, f.cyclic, now, f.tuning);
     transmit(f.out, fault, now);
   }
   console(f);
