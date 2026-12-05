@@ -87,6 +87,7 @@ int main(int argc, char **argv) {
   begin(profile);
   run(3300);
   assert(!snapshot.gate.active() && !packet.leftEsc && axle == 0);
+  assert(packet.left.angle == 5 && packet.right.angle == 5);  // CH6 off: +5° neutral.
   setGains = true;
   rc.us[5] = 1000;
   run(50);
