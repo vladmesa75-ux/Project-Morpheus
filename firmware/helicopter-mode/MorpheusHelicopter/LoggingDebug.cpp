@@ -37,7 +37,9 @@ unsigned used = 0;
 
 struct Fields {
   Row &row;
-  bool csv, header, first = true;
+  bool csv, header, first;
+  Fields(Row &r, bool isCsv, bool isHeader)
+      : row(r), csv(isCsv), header(isHeader), first(true) {}
   void key(const char *name) {
     if (!first) row.print(csv ? ',' : '\t');
     first = false;
@@ -55,7 +57,7 @@ struct Fields {
 };
 
 void render(Row &r, const FlightData &f, uint32_t ms, View view, bool csv, bool header) {
-  Fields x{r, csv, header};
+  Fields x(r, csv, header);
   const bool all = csv || view == View::All;
   x.integer("ms", ms);
   if (all || view == View::Status) {
