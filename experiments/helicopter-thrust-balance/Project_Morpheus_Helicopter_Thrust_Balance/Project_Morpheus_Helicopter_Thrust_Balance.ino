@@ -1,36 +1,6 @@
-/*
-  Project Morpheus: helicopter thrust-balance experiment (Arduino Due).
-
-  Purpose: test left/right wing-motor command imbalance with the wing in its
-  airplane orientation but with its rotation lock RELEASED. This sketch does
-  not command the normal helicopter wing-flip or cyclic/collective control.
-
-  Upload this sketch to the DUE only. Keep the current 6-byte LoRa Nano code.
-
-  Due: CH3 at D44, tail unlock servo D39, H-tail fold D43, wing unlock D45.
-  Nano: left ESC D8, right ESC D7, flaperon servos D4/D6 held at neutral.
-
-  CH3 throttle is reversed: 2000 us OFF, 1000 us FULL. With fresh RC and
-  throttle initially OFF, it directly controls the shared motor base command.
-
-  Serial Monitor (115200, newline):
-    SET 10   -> left command minus right command = +10 units
-    SET -6   -> left command minus right command = -6 units
-    +1       -> increase difference by 1 unit
-    -1       -> decrease difference by 1 unit
-    ZERO     -> reset difference to zero
-    STATUS   -> print current configuration and motor commands
-    HELP     -> print commands
-
-  Trim is split across both ESC commands so that the average remains as
-  close as possible to the CH3 command. Both ESCs are exactly zero at throttle
-  OFF, and both commands are constrained to the 0..255 range. At either limit,
-  the actual difference can be smaller than the requested difference.
-
-  Safeguards: no motor output before a fresh, OFF CH3 signal has been seen
-  after the startup servo-settle period; loss of RC re-arms only at OFF;
-  Nano's own 500 ms LoRa failsafe still applies. There is NO wing-lock or
-  fold-position feedback: visually verify motion before running propellers.
+/* Helicopter motor-balance test: CH3 controls both motors.
+   SET, +1, -1 and ZERO tune the left-minus-right ESC byte difference.
+   Start CH3 OFF; propellers disconnected for the first actuator check.
 */
 
 #include <SPI.h>
@@ -198,11 +168,8 @@ void printStatus() {
 }
 
 void printHelp() {
-  Serial.println("Motor trim (units on 0..255 Due->Nano commands):");
-  Serial.println("  SET 10, SET -6, +1, -1, ZERO, STATUS, HELP");
-  Serial.println("Positive trim = LEFT D8 command above RIGHT D7.");
-  Serial.println("Trim is temporary until entered in Config.h and re-uploaded.");
-  Serial.println("CH3: 2000us OFF, 1000us FULL. Start with CH3 OFF.");
+  Serial.println("SET 10, SET -6, +1, -1, ZERO, STATUS, HELP");
+  Serial.println("Positive trim = more left motor (D8). CH3: 2000 OFF, 1000 FULL.");
 }
 
 bool parseInteger(const char *text, long *value) {
@@ -303,12 +270,9 @@ void setup() {
     LoRa.onTxDone(onLoRaTxDone);
   }
 
-  Serial.println("Morpheus helicopter motor balance: Due test ready");
-  Serial.println("Wing UNLOCK 900us; tail LOCKED 1000us; H-tail FOLD 1000us");
-  Serial.println("Wing orientation is mechanical: leave it in AIRPLANE orientation.");
-  Serial.println("Remove propellers for first servo / ESC / failsafe checks.");
+  Serial.println("Motor balance: wing unlocked, tail locked, CH3 throttle.");
   printHelp();
-  if (!loraReady) Serial.println("ERROR: LoRa start failed, motors stay off.");
+  if (!loraReady) Serial.println("LoRa unavailable (motors off)");
 }
 
 void loop() {

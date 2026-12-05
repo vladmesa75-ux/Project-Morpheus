@@ -13,7 +13,7 @@ void Yaw::step(YawMode mode, float stick, float heading, float gyro, float rpm, 
     start(heading, gyro);
     return;
   }
-  stickRate = cfg::yawMaxRateDps * ((1 - cfg::yawExpo) * stick + cfg::yawExpo * stick * stick * stick);
+  stickRate = cfg::yawMaxRateDps * stick;
   referenceRate = stickRate;
   float error = stickRate - gyro;
   float slope = (gyro - previousGyro) / dt;
@@ -35,9 +35,8 @@ void Yaw::step(YawMode mode, float stick, float heading, float gyro, float rpm, 
     target = heading;
   }
   float ff = t.yawBias + t.yawRpmF * rpm + t.yawRateF * referenceRate;
-  float slew = cfg::axleSlewPerSecond * dt;
   power = pid.update(position ? t.heading : t.rate, error, slope, ff, dt,
-                     fmaxf(-cfg::axleMaxPwm, power - slew), fminf(cfg::axleMaxPwm, power + slew));
+                     -cfg::axleMaxPwm, cfg::axleMaxPwm);
   previousGyro = gyro;
 }
 } // namespace heli

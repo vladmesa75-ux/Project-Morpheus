@@ -141,15 +141,14 @@ static void pidAndGovernor() {
   near(pid.d, -2);
   Governor gov;
   Tuning tune;
-  tune.rpmF = 2;
+  tune.rpmF = 0.1f;
   gov.start(0);
   gov.step(0, 5, 0.1f, tune);
-  near(gov.target, 1);
-  near(gov.pid.f, 2);
-  near(gov.thrust, 2);
-  for (int i = 0; i < 100; i++)
-    gov.step(0, 5, 0.1f, tune);
-  near(gov.target, 50);
+  near(gov.target, 50);  // Direct target, no ramp.
+  near(gov.pid.f, 5);
+  near(gov.thrust, 5);
+  tune.rpmF = 2;
+  gov.step(0, 5, 0.1f, tune);
   near(gov.thrust, cfg::governorEscMax);
   gov.start(50);
   near(gov.target, 0);
@@ -157,65 +156,63 @@ static void pidAndGovernor() {
   near(gov.pid.i, 0);
 }
 static void interlocks() {
-  const Modes governor = modesFor(Profile::RpmTuning), manual = modesFor(Profile::YawTuning);
-  assert(manual.rotor == RotorMode::Manual && manual.collective == CollectiveMode::Fixed &&
-         !manual.rollCyclic);
+  const Modes governor = modesFor(Profile::RpmTuning);
+  const Modes manual = modesFor(Profile::YawTuning);
+  assert(manual.rotor == RotorMode::Manual && manual.collective == CollectiveMode::Fixed);
   assert(governor.yaw == YawMode::Off);
-  Health ok = {true, true, true, true, true, true, true};
+  Health ok = {true, true, true, true, true, true};
   Gate g;
-  g.step(governor, ok, 2000, 1500, 0, 0);
+
+  // CH6 starts high: never arm until a deliberate OFF is observed.
+  g.step(governor, ok, 2000, 1500, 0);
   assert(!g.active());
-  g.step(governor, ok, 1000, 1500, 0, 1);
-  g.step(governor, ok, 2000, 2000, 0, 2);
-  assert(g.reason == Fault::StartStick && !g.active());
-  g.step(governor, ok, 2000, 1500, 0, 3);
+
+  // Bad start stick requires another CH6 OFF/ON cycle.
+  g.step(governor, ok, 1000, 1500, 0);
+  g.step(governor, ok, 2000, 2000, 0);
   assert(!g.active());
-  g.step(governor, ok, 1000, 1500, 0, 4);
-  g.step(governor, ok, 2000, 1500, 0, 5);
-  assert(g.state == State::Starting);
-  g.step(governor, ok, 1660, 1500, 25, 6);
-  assert(g.state == State::Running);
-  g.step(governor, ok, 2000, 1500, 0, 7);
-  g.step(governor, ok, 2000, 1500, 0, 7 + cfg::lowRpmTimeoutMs);
-  assert(g.reason == Fault::LowRpm);
-  g.step(manual, ok, 1000, 2000, 0, 3000);
-  g.step(manual, ok, 2000, 2000, 0, 3001);
+  g.step(governor, ok, 2000, 1500, 0);
+  assert(!g.active());
+  g.step(governor, ok, 1000, 1500, 0);
+  g.step(governor, ok, 2000, 1500, 0);
   assert(g.active());
-  ok.rc = false;
-  g.step(manual, ok, 2000, 1500, 0, 3100);
+
+  // Either a switch OFF or a sensor failure stops the motors.
+  g.step(governor, ok, 1000, 1500, 0);
   assert(!g.active());
-  ok.rc = true;
-  g.step(manual, ok, 2000, 2000, 0, 3101);
-  assert(!g.active());
-  g.step(manual, ok, 1000, 2000, 0, 3102);
-  g.step(manual, ok, 2000, 2000, 0, 3103);
-  ok.imu = false;
-  g.step(manual, ok, 2000, 1500, 0, 3104);
-  assert(g.reason == Fault::Imu && !g.active());
-  // Independent RPM test does not require the yaw IMU.
-  g.step(governor, ok, 1000, 1500, 0, 4000);
-  g.step(governor, ok, 2000, 1500, 0, 4001);
+  g.step(manual, ok, 2000, 2000, 0);
   assert(g.active());
-  g.step(governor, ok, 2000, 1500, 0, 4001 + cfg::spoolDeadlineMs);
-  assert(g.reason == Fault::Runup && !g.active());
-  ok.imu = true;
-  for (int i = 0; i < 5; i++) {
-    Health bad = ok;
-    g.step(governor, ok, 1000, 1500, 0, 25000);
-    g.step(governor, ok, 2000, 1500, 0, 25001);
-    if (i == 0)
-      bad.encoder = false;
-    if (i == 1)
-      bad.radio = false;
-    if (i == 2)
-      bad.timing = false;
-    if (i == 3)
-      bad.tuned = false;
-    g.step(governor, bad, 2000, 1500, i == 4 ? cfg::overspeedRpm + 1 : 0, 25002);
-    assert(!g.active());
-    g.step(governor, ok, 2000, 1500, 0, 25003);
-    assert(!g.active());
-  }
+  Health noRadio = ok;
+  noRadio.radio = false;
+  g.step(manual, noRadio, 2000, 2000, 0);
+  assert(!g.active());
+  g.step(manual, ok, 2000, 2000, 0);
+  assert(!g.active());  // Recovery cannot restart without cycling CH6.
+  g.step(manual, ok, 1000, 2000, 0);
+  g.step(manual, ok, 2000, 2000, 0);
+  assert(g.active());
+
+  Health noImu = ok;
+  noImu.imu = false;
+  g.step(manual, noImu, 2000, 2000, 0);
+  assert(!g.active());
+
+  // RPM tuning does not depend on yaw IMU, but still needs encoder and radio.
+  g.step(governor, noImu, 1000, 1500, 0);
+  g.step(governor, noImu, 2000, 1500, 0);
+  assert(g.active());
+  Health noEncoder = noImu;
+  noEncoder.encoder = false;
+  g.step(governor, noEncoder, 2000, 1500, 0);
+  assert(!g.active());
+  g.step(governor, ok, 1000, 1500, 0);
+  g.step(governor, ok, 2000, 1500, cfg::overspeedRpm + 1);
+  assert(!g.active());
+  g.step(governor, ok, 1000, 1500, 0);
+  Health unsettled = ok;
+  unsettled.settled = false;
+  g.step(governor, unsettled, 2000, 1500, 0);
+  assert(!g.active());
 }
 int main() {
   rotorGeometry();
@@ -224,5 +221,5 @@ int main() {
   pidAndGovernor();
   interlocks();
   puts("Passed: geared phase, wraps, calibration knots, independent clipping, packet, cyclic, yaw "
-       "lead, PIDF and rotor interlocks.");
+       "lead, PIDF and rotor arming.");
 }

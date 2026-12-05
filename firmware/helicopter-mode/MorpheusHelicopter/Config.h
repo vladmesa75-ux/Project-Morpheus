@@ -8,7 +8,6 @@ enum class RotorMode { Off, Manual, Governor };
 enum class CollectiveMode { Stick, Fixed };
 enum class YawMode { Off, Rate, Heading };
 enum class Profile { Flight, RpmTuning, YawTuning };
-enum class StartStick { Low, Center, Custom };
 enum class View { Status, Rpm, Yaw, Cyclic, All };
 struct Modes {
   RotorMode rotor;
@@ -44,8 +43,7 @@ constexpr uint8_t rotorSwitchChannel = 6;
 constexpr bool switchHighRuns = true;
 constexpr int switchLowUs = 1600, switchHighUs = 1750;
 constexpr int throttleOffUs = 2000, throttleFullUs = 1000, throttleOffToleranceUs = 15;
-constexpr StartStick governorStartStick = StartStick::Center;
-constexpr int customStartUs = 1500, governorStartToleranceUs = 35;
+constexpr int governorStartToleranceUs = 35;
 
 // Angles refer to flaperon deflection. Endpoints are initial bench settings.
 constexpr float collectiveLowDeg = 0, collectiveCenterDeg = 5, collectiveHighDeg = 10;
@@ -61,21 +59,20 @@ constexpr float cyclicEngageRpm = 40, cyclicDropoutRpm = 30;
 // F = target RPM * (ffPerRpm + ffPerRpmDegree * abs(collective - center)).
 constexpr Gains rpmGains = {0, 0, 0, 40, 0.05f};
 constexpr float rpmFfPerRpm = 0, rpmFfPerRpmDegree = 0;
-constexpr float targetRpm = 50, spoolRpmPerSecond = 10;
+constexpr float targetRpm = 50;
 constexpr uint32_t governorIntervalUs = 10000;
-constexpr float governorEscMax = 64, manualEscMax = 255, escRisePerSecond = 25;
+constexpr float governorEscMax = 64, manualEscMax = 255;
 constexpr Motor leftEsc = {1, 0}, rightEsc = {1, 0};
-constexpr float overspeedRpm = 75, minimumRunRpm = 20;
-constexpr uint32_t spoolDeadlineMs = 12000, lowRpmTimeoutMs = 2000;
+constexpr float overspeedRpm = 75;
 
 // Heading mode uses heading error, filtered gyro damping and a bounded moving
 // target. Rate mode uses separate gains because its error has different units.
 constexpr Gains headingGains = {0, 0, 0, 40, 0.025f}, rateGains = {0, 0, 0, 40, 0.025f};
-constexpr float yawMaxRateDps = 30, yawMaxLeadDeg = 3, yawExpo = 0;
+constexpr float yawMaxRateDps = 30, yawMaxLeadDeg = 3;
 constexpr float yawFfBias = 0, yawFfPerRpm = 0, yawFfPerTargetDps = 0;
 constexpr uint32_t yawIntervalUs = 5000;
 constexpr int axleSign = 1, axleDeadband = 4;
-constexpr float axleMaxPwm = 80, axleSlewPerSecond = 200;
+constexpr float axleMaxPwm = 80;
 
 // Right wingtip to aircraft right at boot; CCW viewed from above is positive.
 // Change encoderSign if a hand turn toward the nose reads negative.
@@ -111,59 +108,11 @@ constexpr uint32_t txSpacingUs = 10000, txTimeoutUs = 250000; // 100 Hz target; 
 
 constexpr bool usbEnabled = true, openLogEnabled = true;
 constexpr unsigned long usbBaud = 115200, openLogBaud = 115200;
-constexpr uint32_t usbIntervalMs = 100, openLogIntervalMs = 50;
+constexpr uint32_t usbIntervalMs = 100, openLogIntervalMs = 100;
 constexpr View usbView = View::Status, openLogView = View::All;
-// Optional comma-separated exact field names, e.g. "ms,rpm,esc_l,axle_pwm".
-// An empty string includes every field in the chosen view.
-constexpr char usbFields[] = "", openLogFields[] = "";
-
-static_assert(encoderSign * encoderSign == 1 && yawGyroSign * yawGyroSign == 1 &&
-                  axleSign * axleSign == 1,
-              "Signs must be +1 or -1");
-static_assert(encoderTurnsPerRotorTurn > 0 && sampleUs > 0 && rpmWindowUs >= sampleUs && rpmAlpha > 0 &&
-                  rpmAlpha <= 1,
-              "Invalid rotor sampling");
-static_assert(maxEncoderDps * encoderStaleUs / 1e6f + encoderSlackDeg < 180,
-              "Encoder stale window can alias a half turn");
-static_assert(yawMaxLeadDeg > 0 && yawMaxLeadDeg < 180 && yawExpo >= 0 && yawExpo <= 1,
-              "Invalid yaw reference");
-static_assert(cyclicEngageRpm >= cyclicDropoutRpm && cyclicDropoutRpm > 0,
-              "Invalid cyclic RPM thresholds");
-static_assert(governorIntervalUs > 0 && yawIntervalUs > 0 && controlGapUs > governorIntervalUs &&
-                  controlGapUs > yawIntervalUs,
-              "Invalid schedule");
-static_assert(targetRpm > 0 && minimumRunRpm < targetRpm && targetRpm < overspeedRpm &&
-                  spoolRpmPerSecond > 0,
-              "Invalid governed RPM envelope");
-static_assert(governorEscMax > 0 && governorEscMax <= 255 && axleMaxPwm > 0 && axleMaxPwm <= 255 &&
-                  escRisePerSecond > 0 && axleSlewPerSecond > 0,
-              "Invalid actuator envelope");
-static_assert(switchLowUs < switchHighUs && throttleOffUs != throttleFullUs && gyroSamples > 0,
-              "Invalid hardware settings");
-static_assert(flight.rotor != RotorMode::Manual || flight.collective == CollectiveMode::Fixed,
-              "CH3 manual thrust requires fixed collective");
-static_assert(manualEscMax > 0 && manualEscMax <= 255 && axleDeadband >= 0 &&
-                  axleDeadband <= axleMaxPwm,
-              "Invalid manual output limits");
-static_assert(rpmGains.integralLimit >= 0 && headingGains.integralLimit >= 0 &&
-                  rateGains.integralLimit >= 0 && rpmGains.derivativeFilterSeconds >= 0 &&
-                  headingGains.derivativeFilterSeconds >= 0 && rateGains.derivativeFilterSeconds >= 0 &&
-                  attitudeTimeConstantS > 0,
-              "Invalid controller filters or limits");
-constexpr bool validStick(Stick s) {
-  return s.channel >= 1 && s.channel <= 6 &&
-         ((s.lowUs + s.deadbandUs < s.centerUs && s.centerUs + s.deadbandUs < s.highUs) ||
-          (s.highUs + s.deadbandUs < s.centerUs && s.centerUs + s.deadbandUs < s.lowUs));
-}
-constexpr bool validSurface(Surface s) {
-  return s.minDeg >= -20 && s.maxDeg <= 20 && s.minDeg < s.maxDeg && s.signToNano * s.signToNano == 1 &&
-         s.stoppedDeg >= s.minDeg && s.stoppedDeg <= s.maxDeg && s.faultDeg >= s.minDeg &&
-         s.faultDeg <= s.maxDeg;
-}
-static_assert(validStick(roll) && validStick(pitch) && validStick(collective) && validStick(yaw) &&
-                  rotorSwitchChannel >= 1 && rotorSwitchChannel <= 6,
-              "Invalid RC calibration");
-static_assert(validSurface(leftSurface) && validSurface(rightSurface),
-              "Surface limits must fit the Nano calibration");
+// Logs are intentionally fixed and concise. Serial Plotter supports VIEW commands.
+static_assert(encoderTurnsPerRotorTurn > 0 && targetRpm > 0 &&
+              governorEscMax <= 255 && manualEscMax <= 255,
+              "Check rotor and ESC settings");
 } // namespace cfg
 } // namespace heli

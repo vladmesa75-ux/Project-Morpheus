@@ -1,31 +1,6 @@
-/*
-  Project Morpheus: helicopter aerodynamic lift-balance test (Arduino Due).
-
-  CH3 -> both wing ESCs equally (0..255; 2000 us OFF / 1000 us FULL).
-  CH2 -> helicopter collective, using the existing V3 mapping:
-         LEFT (D4) and RIGHT (D6) signed commands both = +collective.
-  Due Serial Monitor -> signed difference between flaperon commands.
-
-  The left wing must PHYSICALLY be flipped into helicopter configuration.
-  This sketch does not actuate the wing-flip mechanism or use cyclic control.
-  It holds pin 45 unlocked (900 us), pin 39 tail LOCKED (1000 us),
-  and pin 43 H-tail folded (1000 us); other Due servos are centered.
-
-  Upload to the Due only. The current Nano 6-byte LoRa firmware is unchanged.
-  The signed trim is not a measured physical flap angle or measured lift.
-
-  Serial Monitor / Plotter, 230400 baud (newline):
-    PLOT           raw throttle %, RPM, IMU, collective, trim (default)
-    VIB            throttle and RPM divided by 10
-    MONITOR        human-readable status
-    SET 5, SET -5  set the LEFT-minus-RIGHT signed-command difference
-    +1, -1         nudge the difference by one unit
-    ZERO           clear the difference
-    STATUS, HELP   display current settings
-
-  Equal motor commands are maintained throughout the test. The difference
-  is split across both flaperons, with saturation to -127..+127.
-  At RC loss BOTH motors stop and flaperons return to neutral.
+/* Helicopter lift balance: CH3 = ESC throttle; CH2 = collective; serial = flap difference.
+   IMU/RPM plotter is diagnostic only. Due sends six-byte Nano packets.
+   Start CH3 OFF. The left wing must already be in helicopter orientation.
 */
 
 #include <Wire.h>
@@ -79,7 +54,7 @@ float ax = 0, ay = 0, az = 0, gx = 0, gy = 0, gz = 0, rotorRpm = 0;
 uint16_t previousEncoder = 0;
 uint32_t lastEncoderUs = 0, rpmStartUs = 0, lastSampleUs = 0;
 int32_t accumulatedCounts = 0;
-enum TelemetryMode { PLOT_RAW, PLOT_SCALED, MONITOR_TEXT };
+enum TelemetryMode { PLOT_RAW, MONITOR_TEXT };
 TelemetryMode telemetryMode = PLOT_RAW;
 
 bool readEncoder(uint16_t &raw) {
@@ -156,12 +131,10 @@ void sampleImu() {
 void printPlot() {
   // Skip invalid samples rather than displaying fabricated zero readings.
   if (!imuValid || !rpmValid) return;
-  bool scaled = telemetryMode == PLOT_SCALED;
-  float divisor = scaled ? 10.0f : 1.0f;
-  Serial.print(scaled ? "thr_pct_div10:" : "thr_pct:");
-  Serial.print(motorCommand * (100.0f / 255.0f) / divisor, 2);
-  Serial.print(scaled ? "\trpm_div10:" : "\trpm:");
-  Serial.print(rotorRpm / divisor, 2);
+  Serial.print("thr_pct:");
+  Serial.print(motorCommand * (100.0f / 255.0f), 2);
+  Serial.print("\trpm:");
+  Serial.print(rotorRpm, 2);
   Serial.print("\tax:"); Serial.print(ax, 3);
   Serial.print("\tay:"); Serial.print(ay, 3);
   Serial.print("\taz:"); Serial.print(az, 3);
@@ -349,13 +322,9 @@ void printStatus() {
 
 void printHelp() {
   Serial.println("Helicopter lift balance: CH3 = motors; CH2 = collective.");
-  Serial.println("Commands: SET 5, SET -5, +1, -1, ZERO, STATUS, HELP");
-  Serial.println("PLOT = raw traces; VIB = throttle/RPM divided by 10; MONITOR = text");
-  Serial.println("ax/ay/az m/s^2; gx/gy/gz deg/s; collective_deg nominal angle; trim signed units");
-  Serial.println("Positive trim = left signed flap command above right.");
-  Serial.println("No claim of measured blade lift: verify physical effect.");
-  Serial.println("Trim resets after reboot unless saved in Config.h.");
-  Serial.println("Keep CH3 OFF at startup; both CH2 and CH3 RC must be fresh.");
+  Serial.println("SET 5, SET -5, +1, -1, ZERO, STATUS, PLOT");
+  Serial.println("Positive trim adds to left and subtracts from right.");
+  Serial.println("CH3 OFF at power-up. Plot: RPM, throttle, IMU, collective, trim.");
 }
 
 bool parseInteger(const char *source, long *result) {
@@ -388,8 +357,6 @@ void processCommand(char *line) {
 
   if (strcmp(line, "PLOT") == 0) {
     telemetryMode = PLOT_RAW;
-  } else if (strcmp(line, "VIB") == 0) {
-    telemetryMode = PLOT_SCALED;
   } else if (strcmp(line, "HELP") == 0 || strcmp(line, "?") == 0) {
     telemetryMode = MONITOR_TEXT;
     printHelp();
@@ -478,14 +445,10 @@ void setup() {
   // Start the servo-settle interlock after sensor setup as well.
   servoStartMs = millis();
 
-  Serial.println("Morpheus helicopter lift-balance test ready");
-  if (!imuReady) Serial.println("ERROR: MPU6050 unavailable; use MONITOR for status.");
-  Serial.println("Plot requires valid MPU6050 and AS5600 readings.");
-  Serial.println("Wing UNLOCK 900us; tail LOCKED 1000us; H-tail FOLD 1000us");
-  Serial.println("Physically flip the left wing into helicopter configuration.");
-  Serial.println("Check control directions and failsafe with propellers removed.");
+  Serial.println("Lift balance: CH3 thrust, CH2 collective; wing unlocked, tail locked.");
   printHelp();
-  if (!loraReady) Serial.println("ERROR: LoRa failed; Nano ESC failsafe applies.");
+  if (!imuReady) Serial.println("IMU unavailable (plot disabled)");
+  if (!loraReady) Serial.println("LoRa unavailable (motors off)");
 }
 
 void loop() {
